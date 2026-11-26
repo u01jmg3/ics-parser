@@ -13,7 +13,6 @@ use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector
 use Rector\CodeQuality\Rector\Ternary\ArrayKeyExistsTernaryThenValueToCoalescingRector;
 use Rector\CodingStyle\Rector\ClassConst\RemoveFinalFromConstRector;
 use Rector\CodingStyle\Rector\ClassLike\NewlineBetweenClassLikeStmtsRector;
-use Rector\CodingStyle\Rector\Stmt\NewlineAfterStatementRector;
 use Rector\CodingStyle\Rector\String_\SimplifyQuoteEscapeRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
@@ -65,7 +64,6 @@ return RectorConfig::configure()
             InlineIsAInstanceOfRector::class,
             IssetOnPropertyObjectToPropertyExistsRector::class,
             LongArrayToShortArrayRector::class,
-            NewlineAfterStatementRector::class,
             RemoveParentCallWithoutParentRector::class,
             RemoveUnusedPromotedPropertyRector::class,
             RemoveUnusedVariableAssignRector::class,
