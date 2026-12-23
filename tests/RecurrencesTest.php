@@ -544,6 +544,26 @@ class RecurrencesTest extends TestCase
         }
     }
 
+    public function testYearlyOnDay366()
+    {
+        // Only leap years have a 366th day
+        $checks = array(
+            array('index' => 0, 'dateString' => '20161231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20201231T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20241231T100000', 'message' => '3rd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20161231T100000',
+                'DTEND:20161231T110000',
+                'RRULE:FREQ=YEARLY;BYYEARDAY=366;COUNT=3',
+            ),
+            3,
+            $checks
+        );
+    }
+
     public function testYearlyByMonthOnTheThirtyFirst()
     {
         // There is no 31st June
