@@ -1735,11 +1735,7 @@ class ICal
 
                 foreach ($candidateDateTimes as $candidate) {
                     // If the clock skipped this time on an earlier date, $candidate is still an hour late
-                    $candidate->setTime(
-                        (int) $initialEventDate->format('H'),
-                        (int) $initialEventDate->format('i'),
-                        (int) $initialEventDate->format('s')
-                    );
+                    $candidate->modify($initialEventDate->format('H:i:s'));
 
                     $timestamp = $candidate->getTimestamp();
                     if ($timestamp <= $initialEventDate->getTimestamp()) {
