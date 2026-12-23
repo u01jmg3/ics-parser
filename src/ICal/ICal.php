@@ -1536,6 +1536,13 @@ class ICal
             $eventRecurrences = array();
 
             $frequencyRecurringDateTime = clone $initialEventDate;
+
+            // Not every month has a 29th, 30th or 31st, and "+1 month" from such a day ends up in the
+            // month after. Step from the first of the month instead, as every month has one.
+            if (in_array($frequency, array('MONTHLY', 'YEARLY'), true)) {
+                $frequencyRecurringDateTime->modify('first day of this month');
+            }
+
             while ($frequencyRecurringDateTime->getTimestamp() <= $untilWhile && $count < $countLimit) {
                 $candidateDateTimes = array();
 
@@ -1627,7 +1634,7 @@ class ICal
                         } elseif (isset($rrules['BYDAY']) && (is_array($rrules['BYDAY']) && $rrules['BYDAY'] !== array())) {
                             $matchingDays = $this->getDaysOfMonthMatchingByDayRRule($rrules['BYDAY'], $frequencyRecurringDateTime);
                         } else {
-                            $matchingDays[] = $frequencyRecurringDateTime->format('d');
+                            $matchingDays[] = $initialEventDate->format('d');
                         }
 
                         if (isset($rrules['BYSETPOS']) && (is_array($rrules['BYSETPOS']) && $rrules['BYSETPOS'] !== array())) {
@@ -1658,7 +1665,7 @@ class ICal
                                 $bymonthRecurringDatetime->setDate(
                                     (int) $frequencyRecurringDateTime->format('Y'),
                                     (int) $byMonth,
-                                    (int) $frequencyRecurringDateTime->format('d')
+                                    1
                                 );
 
                                 // Determine the days of the month affected
@@ -1668,8 +1675,8 @@ class ICal
                                     $monthDays = $this->getDaysOfMonthMatchingByMonthDayRRule($rrules['BYMONTHDAY'], $bymonthRecurringDatetime);
                                 } elseif (isset($rrules['BYDAY']) && (is_array($rrules['BYDAY']) && $rrules['BYDAY'] !== array())) {
                                     $monthDays = $this->getDaysOfMonthMatchingByDayRRule($rrules['BYDAY'], $bymonthRecurringDatetime);
-                                } else {
-                                    $monthDays[] = $bymonthRecurringDatetime->format('d');
+                                } elseif ($initialEventDate->format('j') <= $bymonthRecurringDatetime->format('t')) {
+                                    $monthDays[] = $initialEventDate->format('j');
                                 }
 
                                 // And add each of them to the list of recurrences
@@ -1702,8 +1709,11 @@ class ICal
                             }
                         }
 
-                        if ($matchingDays === array()) {
-                            $matchingDays = array($frequencyRecurringDateTime->format('z') + 1);
+                        if (array_filter(array_intersect_key($rrules, array_flip(array('BYMONTH', 'BYWEEKNO', 'BYYEARDAY', 'BYMONTHDAY', 'BYDAY')))) === array()) {
+                            // Skip 29th February in years without one
+                            if ($initialEventDate->format('j') <= $frequencyRecurringDateTime->format('t')) {
+                                $matchingDays[] = $frequencyRecurringDateTime->format('z') + $initialEventDate->format('j');
+                            }
                         } else {
                             sort($matchingDays);
                         }
@@ -1724,6 +1734,13 @@ class ICal
                 }
 
                 foreach ($candidateDateTimes as $candidate) {
+                    // If the clock skipped this time on an earlier date, $candidate is still an hour late
+                    $candidate->setTime(
+                        (int) $initialEventDate->format('H'),
+                        (int) $initialEventDate->format('i'),
+                        (int) $initialEventDate->format('s')
+                    );
+
                     $timestamp = $candidate->getTimestamp();
                     if ($timestamp <= $initialEventDate->getTimestamp()) {
                         continue;
@@ -1760,18 +1777,6 @@ class ICal
                 // Move forwards $interval $frequency.
                 $monthPreMove = (int) $frequencyRecurringDateTime->format('n');
                 $frequencyRecurringDateTime->modify("{$interval} {$this->frequencyConversion[$frequency]}");
-
-                // As noted in Example #2 on https://www.php.net/manual/en/datetime.modify.php,
-                // there are some occasions where adding months doesn't give the month you might
-                // expect. For instance: January 31st + 1 month == March 3rd (March 2nd on a leap
-                // year.) The following code crudely rectifies this.
-                if ($frequency === 'MONTHLY') {
-                    $monthDiff = (int) $frequencyRecurringDateTime->format('n') - $monthPreMove;
-
-                    if (($monthDiff > 0 && $monthDiff > $interval) || ($monthDiff < 0 && $monthDiff > $interval - 12)) {
-                        $frequencyRecurringDateTime->modify('-1 month');
-                    }
-                }
 
                 // $monthDays is set in the DAILY frequency if the BYMONTHDAY stanza is present in
                 // the RRULE. The variable only needs to be updated when we change months, so we

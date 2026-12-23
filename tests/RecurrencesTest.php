@@ -501,6 +501,104 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testMonthlyOnTheThirtyFirst()
+    {
+        // Months without a 31st are skipped
+        $checks = array(
+            array('index' => 0, 'dateString' => '20241031T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20241231T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20250131T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20250331T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20241031T100000',
+                'DTEND:20241031T110000',
+                'RRULE:FREQ=MONTHLY;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyOnLeapDay()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20160229T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20200229T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20240229T100000', 'message' => '3rd event: '),
+        );
+
+        foreach (array('', ';BYMONTH=2', ';BYMONTH=2;BYMONTHDAY=29') as $rule) {
+            $this->assertVEVENT(
+                'UTC',
+                array(
+                    'DTSTART:20160229T100000',
+                    'DTEND:20160229T110000',
+                    "RRULE:FREQ=YEARLY{$rule};COUNT=3",
+                ),
+                3,
+                $checks
+            );
+        }
+    }
+
+    public function testYearlyByMonthOnTheThirtyFirst()
+    {
+        // There is no 31st June
+        $checks = array(
+            array('index' => 0, 'dateString' => '20200731T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210731T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20220731T100000', 'message' => '3rd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20200731T100000',
+                'DTEND:20200731T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=6,7;COUNT=3',
+            ),
+            3,
+            $checks
+        );
+    }
+
+    public function testTimeAfterTheClockSkippedIt()
+    {
+        // In Berlin, there was no 02:30 on 29th March 2020. In Sydney, there was none on 1st October 2023.
+        $checks = array(
+            array('index' => 0, 'dateString' => '20200328T023000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20200329T033000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20200330T023000', 'message' => '3rd event: '),
+        );
+        $this->assertVEVENT(
+            'Europe/Berlin',
+            array(
+                'DTSTART;TZID=Europe/Berlin:20200328T023000',
+                'DTEND;TZID=Europe/Berlin:20200328T030000',
+                'RRULE:FREQ=DAILY;COUNT=3',
+            ),
+            3,
+            $checks
+        );
+
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230915T023000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20231015T023000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'Australia/Sydney',
+            array(
+                'DTSTART;TZID=Australia/Sydney:20230915T023000',
+                'DTEND;TZID=Australia/Sydney:20230915T030000',
+                'RRULE:FREQ=MONTHLY;COUNT=2',
+            ),
+            2,
+            $checks
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
