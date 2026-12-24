@@ -1564,7 +1564,7 @@ class ICal
                             // The first two letters of the English name, e.g. "MO"
                             $weekday = strtoupper(substr($frequencyRecurringDateTime->format('D'), 0, 2));
 
-                            if (!in_array($weekday, $rrules['BYDAY'], true)) {
+                            if (!in_array($weekday, array_map('strtoupper', $rrules['BYDAY']), true)) {
                                 break;
                             }
                         }
