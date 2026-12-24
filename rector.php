@@ -12,7 +12,6 @@ use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
 use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\CodeQuality\Rector\Ternary\ArrayKeyExistsTernaryThenValueToCoalescingRector;
 use Rector\CodingStyle\Rector\ClassConst\RemoveFinalFromConstRector;
-use Rector\CodingStyle\Rector\ClassLike\NewlineBetweenClassLikeStmtsRector;
 use Rector\CodingStyle\Rector\String_\SimplifyQuoteEscapeRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
@@ -30,7 +29,6 @@ use Rector\Php71\Rector\TryCatch\MultiExceptionCatchRector;
 use Rector\Php73\Rector\BooleanOr\IsCountableRector;
 use Rector\Php73\Rector\FuncCall\ArrayKeyFirstLastRector;
 use Rector\Php74\Rector\Assign\NullCoalescingOperatorRector;
-use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php74\Rector\StaticCall\ExportToReflectionFunctionRector;
 use Rector\Set\ValueObject\SetList;
 use Rector\ValueObject\PhpVersion;
@@ -59,7 +57,6 @@ return RectorConfig::configure()
         array(
             BooleanNotIdenticalToNotIdenticalRector::class,
             ChangeArrayPushToArrayAssignRector::class,
-            ClosureToArrowFunctionRector::class,
             CompactToVariablesRector::class,
             InlineIsAInstanceOfRector::class,
             IssetOnPropertyObjectToPropertyExistsRector::class,
@@ -83,7 +80,6 @@ return RectorConfig::configure()
             IsIterableRector::class,
             ListToArrayDestructRector::class,
             MultiExceptionCatchRector::class,
-            NewlineBetweenClassLikeStmtsRector::class,
             NullCoalescingOperatorRector::class,
             RemoveFinalFromConstRector::class, // PHP 8
             TernaryToSpaceshipRector::class,
