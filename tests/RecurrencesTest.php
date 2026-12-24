@@ -395,6 +395,87 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testDailyWithByDay()
+    {
+        // Thunderbird writes its "Every Weekday" option like this
+        $checks = array(
+            array('index' => 0, 'dateString' => '20241031T090000', 'message' => '1st event, Thursday: '),
+            array('index' => 1, 'dateString' => '20241101T090000', 'message' => '2nd event, Friday: '),
+            array('index' => 2, 'dateString' => '20241104T090000', 'message' => '3rd event, Monday: '),
+            array('index' => 6, 'dateString' => '20241108T090000', 'message' => '7th event, Friday: '),
+        );
+        $this->assertVEVENT(
+            'Europe/Berlin',
+            array(
+                'DTSTART:20241031T090000',
+                'DTEND:20241031T093000',
+                'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=7',
+            ),
+            7,
+            $checks
+        );
+    }
+
+    public function testDailyWithByMonthAndByDay()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20240930T090000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20241202T090000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20241209T090000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20241216T090000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20240930T090000',
+                'DTEND:20240930T093000',
+                'RRULE:FREQ=DAILY;BYMONTH=9,12;BYDAY=MO;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testWeeklyWithByMonth()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20240903T180000', 'message' => '1st event: '),
+            array('index' => 17, 'dateString' => '20241031T180000', 'message' => '18th event, last one in October: '),
+            array('index' => 18, 'dateString' => '20250902T180000', 'message' => '19th event, first one of the next year: '),
+            array('index' => 19, 'dateString' => '20250904T180000', 'message' => '20th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20240903T180000',
+                'DTEND:20240903T190000',
+                'RRULE:FREQ=WEEKLY;BYMONTH=9,10;BYDAY=TU,TH;UNTIL=20250904T180000Z',
+            ),
+            20,
+            $checks
+        );
+    }
+
+    public function testMonthlyWithByMonth()
+    {
+        // Columbus Day, the second Monday in October
+        $checks = array(
+            array('index' => 0, 'dateString' => '20241014', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20251013T000000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20261012T000000', 'message' => '3rd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART;VALUE=DATE:20241014',
+                'DTEND;VALUE=DATE:20241015',
+                'RRULE:FREQ=MONTHLY;BYMONTH=10;BYDAY=2MO;COUNT=3',
+            ),
+            3,
+            $checks
+        );
+    }
+
     public function testYearlyWithByMonthDay()
     {
         $checks = array(

@@ -1560,6 +1560,15 @@ class ICal
                             }
                         }
 
+                        if (isset($rrules['BYDAY']) && (is_array($rrules['BYDAY']) && $rrules['BYDAY'] !== array())) {
+                            // The first two letters of the English name, e.g. "MO"
+                            $weekday = strtoupper(substr($frequencyRecurringDateTime->format('D'), 0, 2));
+
+                            if (!in_array($weekday, $rrules['BYDAY'], true)) {
+                                break;
+                            }
+                        }
+
                         $candidateDateTimes[] = clone $frequencyRecurringDateTime;
 
                         break;
@@ -1731,6 +1740,13 @@ class ICal
                             );
                         }
                         break;
+                }
+
+                // Under YEARLY, BYMONTH adds occurrences (see above). Under any other frequency it limits them.
+                if ($frequency !== 'YEARLY' && isset($rrules['BYMONTH']) && (is_array($rrules['BYMONTH']) && $rrules['BYMONTH'] !== array())) {
+                    $candidateDateTimes = array_filter($candidateDateTimes, function ($candidate) use ($rrules) {
+                        return in_array($candidate->format('n'), $rrules['BYMONTH']);
+                    });
                 }
 
                 foreach ($candidateDateTimes as $candidate) {

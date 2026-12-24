@@ -185,27 +185,24 @@ class Rfc5545RecurrenceTest extends TestCase
         );
     }
 
-    /*  Requires support for BYMONTH under DAILY [No ticket]
-     *
-        // Page 124, Test 3b :: Every January day, for 3 years (Variant B)
-        public function test_page124_test3b()
-        {
-            $checks = array(
-                array('index' => 0, 'dateString' => '19980101T090000', 'message' => '1st occurrence: '),
-                array('index' => 1, 'dateString' => '19980102T090000', 'message' => '2nd occurrence: '),
-                array('index' => 2, 'dateString' => '19980103T090000', 'message' => '3rd occurrence: '),
-            );
-            $this->assertVEVENT(
-                'America/New_York',
-                array(
-                    'DTSTART;TZID=America/New_York:19980101T090000',
-                    'RRULE:FREQ=DAILY;UNTIL=20000131T140000Z;BYMONTH=1',
-                ),
-                93,
-                $checks
-            );
-        }
-    */
+    // Page 124, Test 3b :: Every January day, for 3 years (Variant B)
+    public function test_page124_test3b()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '19980101T090000', 'message' => '1st occurrence: '),
+            array('index' => 1, 'dateString' => '19980102T090000', 'message' => '2nd occurrence: '),
+            array('index' => 2, 'dateString' => '19980103T090000', 'message' => '3rd occurrence: '),
+        );
+        $this->assertVEVENT(
+            'America/New_York',
+            array(
+                'DTSTART;TZID=America/New_York:19980101T090000',
+                'RRULE:FREQ=DAILY;UNTIL=20000131T140000Z;BYMONTH=1',
+            ),
+            93,
+            $checks
+        );
+    }
 
     // Page 124, Test 4 :: Weekly, 10 occurrences
     public function test_page124_test4()
