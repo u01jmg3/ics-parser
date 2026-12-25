@@ -144,6 +144,13 @@ class ICal
     protected $alteredRecurrenceInstances = array();
 
     /**
+     * Date-only or midnight event recurrence instances that have been altered
+     *
+     * @var array
+     */
+    protected $alteredRecurrenceDates = array();
+
+    /**
      * An associative array containing weekday conversion data
      *
      * The order of the days in the array follow the ISO-8601 specification of a week.
@@ -1329,6 +1336,7 @@ class ICal
     {
         $checks = null;
         $events = (isset($this->cal['VEVENT'])) ? $this->cal['VEVENT'] : array();
+        $this->alteredRecurrenceDates = array();
 
         if ($events !== array()) {
             foreach ($events as $key => $anEvent) {
@@ -1355,6 +1363,10 @@ class ICal
 
                     $recurrenceDateUtc = $this->iCalDateToUnixTimestamp($anEvent['RECURRENCE-ID_array'][3]);
                     $this->alteredRecurrenceInstances[$uid][$key] = $recurrenceDateUtc;
+
+                    if (preg_match('/^(\d{8})(?:T000000)?$/', $anEvent['RECURRENCE-ID_array'][1], $matches) === 1) {
+                        $this->alteredRecurrenceDates[$uid][$key] = $matches[1];
+                    }
                 }
 
                 $events[$key] = $anEvent;
@@ -1369,9 +1381,17 @@ class ICal
 
                 if ((bool) array_product($checks)) {
                     $eventDtstartUnix = $this->iCalDateToUnixTimestamp($event['DTSTART_array'][3]);
+                    $alteredEventKey  = array_search($eventDtstartUnix, $this->alteredRecurrenceInstances[$event['UID']], true);
 
-                    // phpcs:ignore CustomPHPCS.ControlStructures.AssignmentInCondition
-                    if (($alteredEventKey = array_search($eventDtstartUnix, $this->alteredRecurrenceInstances[$event['UID']], true)) !== false) {
+                    if ($alteredEventKey === false && isset($event['RRULE']) && $event['RRULE'] !== '' && isset($this->alteredRecurrenceDates[$event['UID']])) {
+                        $eventDtstartDateTime = $this->iCalDateToDateTime($event['DTSTART_array'][3]);
+                        if ($eventDtstartDateTime !== false) {
+                            $alteredEventKey = array_search($eventDtstartDateTime->format('Ymd'), $this->alteredRecurrenceDates[$event['UID']], true);
+                        }
+                    }
+
+                    if ($alteredEventKey !== false) {
+                        unset($this->alteredRecurrenceDates[$event['UID']][$alteredEventKey]);
                         $eventKeysToRemove[] = $alteredEventKey;
 
                         $alteredEvent = array_replace_recursive($events[$key], $events[$alteredEventKey]);
@@ -1775,7 +1795,11 @@ class ICal
                     });
 
                     if (isset($this->alteredRecurrenceInstances[$anEvent['UID']])) {
-                        if (in_array($timestamp, $this->alteredRecurrenceInstances[$anEvent['UID']])) {
+                        $alteredKey = array_search($timestamp, $this->alteredRecurrenceInstances[$anEvent['UID']], true);
+                        if ($alteredKey !== false) {
+                            $isExcluded = true;
+                            unset($this->alteredRecurrenceDates[$anEvent['UID']][$alteredKey]);
+                        } elseif (isset($this->alteredRecurrenceDates[$anEvent['UID']]) && in_array($candidate->format('Ymd'), $this->alteredRecurrenceDates[$anEvent['UID']], true)) {
                             $isExcluded = true;
                         }
                     }
