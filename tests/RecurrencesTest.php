@@ -722,6 +722,47 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testMonthlyDayMatchedTwiceIsOneEvent()
+    {
+        // 16 and -16 are the same day in a month of 31 days
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230216T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230316T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230415T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230416T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230516T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230216T100000',
+                'DTEND:20230216T110000',
+                'RRULE:FREQ=MONTHLY;BYMONTHDAY=16,-16;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+
+        // 1FR and -5FR are the same day in a month with five Fridays
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230303T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230407T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230505T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230602T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230707T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230303T100000',
+                'DTEND:20230303T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=1FR,-5FR;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);

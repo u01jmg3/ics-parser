@@ -1888,6 +1888,8 @@ class ICal
             }
         }
 
+        // A positive and a negative index can resolve to the same value
+        $matching = array_unique($matching);
         sort($matching);
 
         return $matching;
@@ -1956,7 +1958,8 @@ class ICal
             }
         }
 
-        // Sort into ascending order
+        // Remove duplicates (e.g. `1FR` and `-5FR` can be the same day) and sort into ascending order
+        $matchingDays = array_unique($matchingDays);
         sort($matchingDays);
 
         return $matchingDays;
@@ -2040,7 +2043,8 @@ class ICal
             }
         }
 
-        // Sort into ascending order
+        // Remove duplicates (e.g. `1FR` and `-5FR` can be the same day) and sort into ascending order
+        $matchingDays = array_unique($matchingDays);
         sort($matchingDays);
 
         return $matchingDays;
