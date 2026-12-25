@@ -1591,6 +1591,13 @@ class ICal
                                 $wkstTransition = array_search($rrules['WKST'], array_keys($this->weekdays), true);
                             }
 
+                            // Days on or before the initial weekday are moved into the next ISO week
+                            // below, so when the week starts on or before the initial weekday, the
+                            // next week starts in that next ISO week too.
+                            if ($wkstTransition < $initialDayOfWeek) {
+                                $wkstTransition += 7;
+                            }
+
                             $matchingDays = array_map(
                                 function ($weekday) use ($initialDayOfWeek, $wkstTransition, $interval) {
                                     $day = array_search($weekday, array_keys($this->weekdays), true);

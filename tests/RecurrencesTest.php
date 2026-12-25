@@ -700,6 +700,28 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testWeeklyWithIntervalAndWeekStartBeforeTheStartDay()
+    {
+        // The week starts on Tuesday, so Wednesday 4th January 2023 is in the week of Tuesday 3rd to Monday 9th
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230104T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230107T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230109T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230121T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230123T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230104T100000',
+                'DTEND:20230104T110000',
+                'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SA,MO;WKST=TU;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
     public function testMonthlyDayMatchedTwiceIsOneEvent()
     {
         // 16 and -16 are the same day in a month of 31 days
