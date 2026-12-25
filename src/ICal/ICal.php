@@ -1889,7 +1889,7 @@ class ICal
         }
 
         // A positive and a negative index can resolve to the same value
-        $matching = array_unique($matching);
+        $matching = array_unique($matching, SORT_NUMERIC);
         sort($matching);
 
         return $matching;
