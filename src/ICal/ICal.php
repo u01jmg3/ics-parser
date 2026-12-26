@@ -1693,66 +1693,7 @@ class ICal
                         break;
 
                     case 'YEARLY':
-                        $matchingDays = array();
-
-                        if (isset($rrules['BYMONTH']) && (is_array($rrules['BYMONTH']) && $rrules['BYMONTH'] !== array())) {
-                            $bymonthRecurringDatetime = clone $frequencyRecurringDateTime;
-                            foreach ($rrules['BYMONTH'] as $byMonth) {
-                                $bymonthRecurringDatetime->setDate(
-                                    (int) $frequencyRecurringDateTime->format('Y'),
-                                    (int) $byMonth,
-                                    1
-                                );
-
-                                // Determine the days of the month affected
-                                // (The interaction between BYMONTHDAY and BYDAY is resolved later.)
-                                $monthDays = array();
-                                if (isset($rrules['BYMONTHDAY']) && (is_array($rrules['BYMONTHDAY']) && $rrules['BYMONTHDAY'] !== array())) {
-                                    $monthDays = $this->getDaysOfMonthMatchingByMonthDayRRule($rrules['BYMONTHDAY'], $bymonthRecurringDatetime);
-                                } elseif (isset($rrules['BYDAY']) && (is_array($rrules['BYDAY']) && $rrules['BYDAY'] !== array())) {
-                                    $monthDays = $this->getDaysOfMonthMatchingByDayRRule($rrules['BYDAY'], $bymonthRecurringDatetime);
-                                } elseif ($initialEventDate->format('j') <= $bymonthRecurringDatetime->format('t')) {
-                                    $monthDays[] = $initialEventDate->format('j');
-                                }
-
-                                // And add each of them to the list of recurrences
-                                foreach ($monthDays as $day) {
-                                    $matchingDays[] = $bymonthRecurringDatetime->setDate(
-                                        (int) $frequencyRecurringDateTime->format('Y'),
-                                        (int) $bymonthRecurringDatetime->format('n'),
-                                        $day
-                                    )->format('z') + 1;
-                                }
-                            }
-                        } elseif (isset($rrules['BYWEEKNO']) && (is_array($rrules['BYWEEKNO']) && $rrules['BYWEEKNO'] !== array())) {
-                            $matchingDays = $this->getDaysOfYearMatchingByWeekNoRRule($rrules['BYWEEKNO'], $frequencyRecurringDateTime);
-                        } elseif (isset($rrules['BYYEARDAY']) && (is_array($rrules['BYYEARDAY']) && $rrules['BYYEARDAY'] !== array())) {
-                            $matchingDays = $this->getDaysOfYearMatchingByYearDayRRule($rrules['BYYEARDAY'], $frequencyRecurringDateTime);
-                        } elseif (isset($rrules['BYMONTHDAY']) && (is_array($rrules['BYMONTHDAY']) && $rrules['BYMONTHDAY'] !== array())) {
-                            $matchingDays = $this->getDaysOfYearMatchingByMonthDayRRule($rrules['BYMONTHDAY'], $frequencyRecurringDateTime);
-                        }
-
-                        if (isset($rrules['BYDAY']) && (is_array($rrules['BYDAY']) && $rrules['BYDAY'] !== array())) {
-                            if (isset($rrules['BYYEARDAY']) && ($rrules['BYYEARDAY'] !== '' && $rrules['BYYEARDAY'] !== array()) || isset($rrules['BYMONTHDAY']) && ($rrules['BYMONTHDAY'] !== '' && $rrules['BYMONTHDAY'] !== array()) || isset($rrules['BYWEEKNO']) && ($rrules['BYWEEKNO'] !== '' && $rrules['BYWEEKNO'] !== array())) {
-                                $matchingDays = array_filter(
-                                    $this->getDaysOfYearMatchingByDayRRule($rrules['BYDAY'], $frequencyRecurringDateTime),
-                                    function ($yearDay) use ($matchingDays) {
-                                        return in_array($yearDay, $matchingDays);
-                                    }
-                                );
-                            } elseif ($matchingDays === array()) {
-                                $matchingDays = $this->getDaysOfYearMatchingByDayRRule($rrules['BYDAY'], $frequencyRecurringDateTime);
-                            }
-                        }
-
-                        if (array_filter(array_intersect_key($rrules, array_flip(array('BYMONTH', 'BYWEEKNO', 'BYYEARDAY', 'BYMONTHDAY', 'BYDAY')))) === array()) {
-                            // Skip 29th February in years without one
-                            if ($initialEventDate->format('j') <= $frequencyRecurringDateTime->format('t')) {
-                                $matchingDays[] = $frequencyRecurringDateTime->format('z') + $initialEventDate->format('j');
-                            }
-                        } else {
-                            sort($matchingDays);
-                        }
+                        $matchingDays = $this->getDaysOfYearMatchingYearlyRRule($rrules, $frequencyRecurringDateTime, $initialEventDate);
 
                         if (isset($rrules['BYSETPOS']) && (is_array($rrules['BYSETPOS']) && $rrules['BYSETPOS'] !== array())) {
                             $matchingDays = $this->filterValuesUsingBySetPosRRule($rrules['BYSETPOS'], $matchingDays);
@@ -1947,7 +1888,7 @@ class ICal
     protected function getDaysOfMonthMatchingByDayRRule(array $byDays, $initialDateTime)
     {
         $matchingDays = array();
-        $currentMonth = $initialDateTime->format('n');
+        $currentMonth = $initialDateTime->format('Y-n');
 
         foreach ($byDays as $weekday) {
             $bydayDateTime = clone $initialDateTime;
@@ -1966,12 +1907,12 @@ class ICal
 
             if ($ordwk < 0) { // -ve {ordwk}
                 $bydayDateTime->modify((++$ordwk) . ' week');
-                if ($bydayDateTime->format('n') === $currentMonth) {
+                if ($bydayDateTime->format('Y-n') === $currentMonth) {
                     $matchingDays[] = $bydayDateTime->format('j');
                 }
             } elseif ($ordwk > 0) { // +ve {ordwk}
                 $bydayDateTime->modify((--$ordwk) . ' week');
-                if ($bydayDateTime->format('n') === $currentMonth) {
+                if ($bydayDateTime->format('Y-n') === $currentMonth) {
                     $matchingDays[] = $bydayDateTime->format('j');
                 }
             } else { // No {ordwk}
@@ -2007,6 +1948,84 @@ class ICal
     protected function getDaysOfMonthMatchingByMonthDayRRule(array $byMonthDays, $initialDateTime)
     {
         return $this->resolveIndicesOfRange($byMonthDays, (int) $initialDateTime->format('t'));
+    }
+
+    /**
+     * Find all days of a year that match all of the BYMONTH, BYWEEKNO,
+     * BYYEARDAY, BYMONTHDAY and BYDAY stanzas of a YEARLY RRULE.
+     *
+     * Each stanza is resolved to the days of the year it allows, and a day has
+     * to be allowed by all of them. What none of the stanzas state is taken
+     * from the start of the event.
+     *
+     * With BYMONTH, the {ordwk} of BYDAY counts within each month, otherwise
+     * within the year.
+     *
+     * @param  array<string, string|string[]> $rrules
+     * @param  \DateTime                      $yearDateTime
+     * @param  \DateTime                      $initialEventDate
+     * @return array
+     */
+    protected function getDaysOfYearMatchingYearlyRRule(array $rrules, $yearDateTime, $initialEventDate)
+    {
+        $stanzas = array();
+        foreach (array('BYMONTH', 'BYWEEKNO', 'BYYEARDAY', 'BYMONTHDAY', 'BYDAY') as $name) {
+            if (isset($rrules[$name]) && is_array($rrules[$name]) && $rrules[$name] !== array()) {
+                $stanzas[$name] = $rrules[$name];
+            }
+        }
+
+        if (array_diff_key($stanzas, array('BYMONTH' => true)) === array()) {
+            $stanzas['BYMONTHDAY'] = array($initialEventDate->format('j'));
+
+            if (!isset($stanzas['BYMONTH'])) {
+                $stanzas['BYMONTH'] = array($initialEventDate->format('n'));
+            }
+        }
+
+        $matches = array();
+
+        if (isset($stanzas['BYWEEKNO'])) {
+            $weekStart = (isset($rrules['WKST']) && is_string($rrules['WKST']) && $rrules['WKST'] !== '') ? $rrules['WKST'] : $this->defaultWeekStart;
+            $matches[] = $this->getDaysOfYearMatchingByWeekNoRRule($stanzas['BYWEEKNO'], $yearDateTime, $weekStart);
+        }
+
+        if (isset($stanzas['BYYEARDAY'])) {
+            $matches[] = $this->getDaysOfYearMatchingByYearDayRRule($stanzas['BYYEARDAY'], $yearDateTime);
+        }
+
+        if (isset($stanzas['BYMONTHDAY'])) {
+            $matches[] = $this->getDaysOfYearMatchingByMonthDayRRule($stanzas['BYMONTHDAY'], $yearDateTime);
+        }
+
+        if (isset($stanzas['BYMONTH'])) {
+            $monthDays     = array();
+            $monthDateTime = clone $yearDateTime;
+            foreach ($stanzas['BYMONTH'] as $month) {
+                $monthDateTime->setDate((int) $yearDateTime->format('Y'), (int) $month, 1);
+                $firstDayNum = (int) $monthDateTime->format('z') + 1;
+
+                $days = isset($stanzas['BYDAY'])
+                    ? $this->getDaysOfMonthMatchingByDayRRule($stanzas['BYDAY'], $monthDateTime)
+                    : range(1, (int) $monthDateTime->format('t'));
+
+                foreach ($days as $day) {
+                    $monthDays[] = $firstDayNum + (int) $day - 1;
+                }
+            }
+
+            $matches[] = $monthDays;
+        } elseif (isset($stanzas['BYDAY'])) {
+            $matches[] = $this->getDaysOfYearMatchingByDayRRule($stanzas['BYDAY'], $yearDateTime);
+        }
+
+        // Start with every day of the year, in ascending order, and keep the ones that all stanzas allow
+        $matchingDays = range(1, $yearDateTime->format('L') ? 366 : 365);
+        foreach ($matches as $days) {
+            $matchingDays = array_intersect($matchingDays, array_map('intval', $days));
+        }
+
+        return array_values($matchingDays);
     }
 
     /**
@@ -2055,10 +2074,14 @@ class ICal
 
             if ($ordwk < 0) { // -ve {ordwk}
                 $bydayDateTime->modify((++$ordwk) . ' week');
-                $matchingDays[] = $bydayDateTime->format('z') + 1;
+                if ($bydayDateTime->format('Y') === $initialDateTime->format('Y')) {
+                    $matchingDays[] = $bydayDateTime->format('z') + 1;
+                }
             } elseif ($ordwk > 0) { // +ve {ordwk}
                 $bydayDateTime->modify((--$ordwk) . ' week');
-                $matchingDays[] = $bydayDateTime->format('z') + 1;
+                if ($bydayDateTime->format('Y') === $initialDateTime->format('Y')) {
+                    $matchingDays[] = $bydayDateTime->format('z') + 1;
+                }
             } else { // No {ordwk}
                 while ($bydayDateTime->format('Y') === $initialDateTime->format('Y')) {
                     $matchingDays[] = $bydayDateTime->format('z') + 1;
@@ -2117,29 +2140,55 @@ class ICal
      *   weeknum    = ([+] || -) {ordwk}
      *   ordwk      = 1 to 53
      *
+     * Weeks 1, 52 and 53 can have days in two calendar years. Only the days
+     * within the year of {$initialDateTime} are returned, so the first days of
+     * a year may belong to the last week of the year before, and the last days
+     * of a year to the first week of the year after.
+     *
      * @param  array     $byWeekNums
      * @param  \DateTime $initialDateTime
+     * @param  string    $weekStart
      * @return array
      */
-    protected function getDaysOfYearMatchingByWeekNoRRule(array $byWeekNums, $initialDateTime)
+    protected function getDaysOfYearMatchingByWeekNoRRule(array $byWeekNums, $initialDateTime, $weekStart = self::ISO_8601_WEEK_START)
     {
-        // `\DateTime::format('L')` returns 1 if leap year, 0 if not.
-        $isLeapYear        = $initialDateTime->format('L');
-        $initialYear       = date_create("first day of January {$initialDateTime->format('Y')}");
-        $firstDayOfTheYear = ($initialYear === false) ? null : $initialYear->format('D');
-        $weeksInThisYear   = ($firstDayOfTheYear === 'Thu' || $isLeapYear && $firstDayOfTheYear === 'Wed') ? 53 : 52;
+        $year           = (int) $initialDateTime->format('Y');
+        $daysInThisYear = $initialDateTime->format('L') ? 366 : 365;
+        $weekStartIndex = (int) array_search($weekStart, array_keys($this->weekdays), true);
 
-        $matchingWeeks = $this->resolveIndicesOfRange($byWeekNums, $weeksInThisYear);
+        // The first day of week 1 of each year, as a day number of this year. Week 1 is the first
+        // week with at least four days in its year, so it is the one with the 4th January.
+        $firstDays = array();
+        for ($offset = -1; $offset <= 2; $offset++) {
+            $fourthOfJanuary = clone $initialDateTime;
+            $fourthOfJanuary->setDate($year + $offset, 1, 4);
+
+            $dayNum = 4;
+            if ($offset === -1) {
+                $dayNum -= $fourthOfJanuary->format('L') ? 366 : 365;
+            } elseif ($offset > 0) {
+                $dayNum += $daysInThisYear;
+            }
+
+            if ($offset === 2) {
+                $nextYear = clone $initialDateTime;
+                $dayNum  += $nextYear->setDate($year + 1, 1, 1)->format('L') ? 366 : 365;
+            }
+
+            $firstDays[$offset] = $dayNum - ((int) $fourthOfJanuary->format('N') - 1 - $weekStartIndex + 7) % 7;
+        }
+
         $matchingDays = array();
-        $byweekDateTime = clone $initialDateTime;
-        foreach ($matchingWeeks as $weekNum) {
-            $dayNum = $byweekDateTime->setISODate(
-                (int) $initialDateTime->format('Y'),
-                $weekNum,
-                1
-            )->format('z') + 1;
-            for ($x = 0; $x < 7; ++$x) {
-                $matchingDays[] = $x + $dayNum;
+        for ($offset = -1; $offset <= 1; $offset++) {
+            $weeksInYear = (int) (($firstDays[$offset + 1] - $firstDays[$offset]) / 7);
+
+            foreach ($this->resolveIndicesOfRange($byWeekNums, $weeksInYear) as $weekNum) {
+                for ($x = 0; $x < 7; ++$x) {
+                    $dayNum = $firstDays[$offset] + 7 * ($weekNum - 1) + $x;
+                    if ($dayNum >= 1 && $dayNum <= $daysInThisYear) {
+                        $matchingDays[] = $dayNum;
+                    }
+                }
             }
         }
 
