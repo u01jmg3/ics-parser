@@ -2189,6 +2189,9 @@ class ICal
     {
         $filteredMatches = array();
 
+        // The values may have been filtered before, which leaves gaps in the keys
+        $valuesList = array_values($valuesList);
+
         foreach ($bySetPos as $setPosition) {
             if ($setPosition < 0) {
                 $setPosition = count($valuesList) + ++$setPosition;
@@ -2199,6 +2202,10 @@ class ICal
                 $filteredMatches[] = $valuesList[$setPosition - 1];
             }
         }
+
+        // A positive and a negative position can be the same value, and positions can be in any order
+        $filteredMatches = array_unique($filteredMatches, SORT_NUMERIC);
+        sort($filteredMatches, SORT_NUMERIC);
 
         return $filteredMatches;
     }
