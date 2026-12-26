@@ -849,6 +849,194 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testYearlyByWeekNoAroundNewYear()
+    {
+        // Week 1 of 2019, of 2020 and of 2025 starts in the December before
+        $checks = array(
+            array('index' => 0, 'dateString' => '20180101T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20181231T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20191230T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20210104T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20220103T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230102T100000', 'message' => '6th event: '),
+            array('index' => 6, 'dateString' => '20240101T100000', 'message' => '7th event: '),
+            array('index' => 7, 'dateString' => '20241230T100000', 'message' => '8th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20180101T100000',
+                'DTEND:20180101T110000',
+                'RRULE:FREQ=YEARLY;BYWEEKNO=1;BYDAY=MO;COUNT=8',
+            ),
+            8,
+            $checks
+        );
+    }
+
+    public function testYearlyByWeekNoOfTheYearBefore()
+    {
+        // The 1st January 2021 is in week 53 of 2020, and the 1st January 2022 in week 52 of 2021
+        $checks = array(
+            array('index' => 0, 'dateString' => '20201231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210101T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20211231T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20221230T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20201231T100000',
+                'DTEND:20201231T110000',
+                'RRULE:FREQ=YEARLY;BYWEEKNO=-1;BYDAY=FR;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByWeekNoWithWeekStart()
+    {
+        // With weeks that start on a Sunday, the first one of 2021 starts on the 3rd January
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210103T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220102T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230101T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20231231T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210103T100000',
+                'DTEND:20210103T110000',
+                'RRULE:FREQ=YEARLY;WKST=SU;BYWEEKNO=1;BYDAY=SU;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByWeekNo()
+    {
+        // Only the days of week 9 in March
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210301T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210307T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20220306T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230305T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20240303T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210301T100000',
+                'DTEND:20210301T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=3;BYWEEKNO=9;BYDAY=MO,SU;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByYearDay()
+    {
+        // The first and the last day of the year
+        $checks = array(
+            array('index' => 0, 'dateString' => '20211231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220101T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20221231T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230101T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20211231T100000',
+                'DTEND:20211231T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=1,12;BYYEARDAY=1,-1;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByYearDayAndByMonthDay()
+    {
+        // Day 60 is the 29th February in leap years, and the 1st March in other years
+        $checks = array(
+            array('index' => 0, 'dateString' => '20190301T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210301T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20220301T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230301T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20190301T100000',
+                'DTEND:20190301T110000',
+                'RRULE:FREQ=YEARLY;BYYEARDAY=60;BYMONTHDAY=1;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthWithoutAFifthWeekday()
+    {
+        // September 2021 and 2022 have five Thursdays, September 2023 and 2024 have four
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210930T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220929T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210930T100000',
+                'DTEND:20210930T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=5TH;UNTIL=20241231T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
+    public function testYearlyWithoutAFiftyThirdWeekday()
+    {
+        // Few years have 53 Mondays
+        $checks = array(
+            array('index' => 0, 'dateString' => '20181231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20241230T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20181231T100000',
+                'DTEND:20181231T110000',
+                'RRULE:FREQ=YEARLY;BYDAY=53MO;UNTIL=20250101T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByDayAndByMonthDay()
+    {
+        // The last Tuesday of August, if it is the 31st
+        $checks = array(
+            array('index' => 0, 'dateString' => '20200825T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210831T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20200825T100000',
+                'DTEND:20200825T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=8;BYDAY=-1TU;BYMONTHDAY=31;UNTIL=20241231T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
     public function testOutlookMidnightRecurrenceIdSuppressesOriginal()
     {
         $ical = new ICal(false, $this->getOptions('UTC'));
