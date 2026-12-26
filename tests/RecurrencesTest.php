@@ -763,6 +763,101 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testOutlookMidnightRecurrenceIdSuppressesOriginal()
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:outlook-issue-344',
+            'SUMMARY:Original event',
+            'DTSTART;TZID=W. Europe Standard Time:20240106T110000',
+            'DTEND;TZID=W. Europe Standard Time:20240106T154500',
+            'RRULE:FREQ=WEEKLY;UNTIL=20251227T100000Z;INTERVAL=1;BYDAY=SA;WKST=MO',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:outlook-issue-344',
+            'SUMMARY:Recurrent event',
+            'DTSTART;TZID=W. Europe Standard Time:20250104T110000',
+            'DTEND;TZID=W. Europe Standard Time:20250104T154500',
+            'RECURRENCE-ID;TZID=W. Europe Standard Time:20250104T000000',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->eventsFromRange('2025-01-01 00:00:00', '2025-01-10 23:59:59');
+
+        $this->assertCount(1, $events);
+        $this->assertSame('Recurrent event', $events[0]->summary);
+        $this->assertSame('20250104T000000', $events[0]->recurrence_id);
+    }
+
+    public function testMidnightAndDateOnlyRecurrenceIdOverrides()
+    {
+        $cases = array(
+            array('RECURRENCE-ID;TZID=W. Europe Standard Time:20240106T000000', '20240106T140000', 3, array('20240106T140000', '20240113T110000', '20240120T110000')),
+            array('RECURRENCE-ID;VALUE=DATE:20240113', '20240113T140000', 3, array('20240106T110000', '20240113T140000', '20240120T110000')),
+            array('RECURRENCE-ID;TZID=W. Europe Standard Time:20240113T150000', '20240113T160000', 4, array('20240106T110000', '20240113T110000', '20240113T160000', '20240120T110000')),
+        );
+
+        foreach ($cases as $case) {
+            $ical = new ICal(false, $this->getOptions('UTC'));
+            $ical->initString(implode(PHP_EOL, array(
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:recurrence-date-override',
+                'SUMMARY:Master',
+                'DTSTART;TZID=W. Europe Standard Time:20240106T110000',
+                'DTEND;TZID=W. Europe Standard Time:20240106T120000',
+                'RRULE:FREQ=WEEKLY;COUNT=3',
+                'END:VEVENT',
+                'BEGIN:VEVENT',
+                'UID:recurrence-date-override',
+                'SUMMARY:Override',
+                'DTSTART;TZID=W. Europe Standard Time:' . $case[1],
+                'DURATION:PT1H',
+                $case[0],
+                'END:VEVENT',
+                'END:VCALENDAR',
+            )));
+
+            $starts = array_map(function ($event) {
+                return $event->dtstart;
+            }, $ical->sortEventsWithOrder($ical->events()));
+
+            $this->assertSame($case[3], $starts);
+            $this->assertSame($case[2], $ical->eventCount);
+        }
+    }
+
+    public function testExactRecurrenceIdDoesNotAlsoSuppressByDate()
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:exact-override',
+            'DTSTART;TZID=America/New_York:20240112T190000',
+            'RRULE:FREQ=DAILY;COUNT=4',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:exact-override',
+            'DTSTART;TZID=America/New_York:20240113T210000',
+            'RECURRENCE-ID;TZID=UTC:20240114T000000',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $starts = array_map(function ($event) {
+            return $event->dtstart;
+        }, $ical->sortEventsWithOrder($ical->events()));
+
+        $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);

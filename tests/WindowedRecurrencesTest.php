@@ -64,6 +64,23 @@ class WindowedRecurrencesTest extends TestCase
         $this->assertSame(3, $ical->eventCount);
     }
 
+    public function testMovedOccurrenceOutsideWindowWithMidnightRecurrenceId()
+    {
+        foreach (array(
+            array('20240910T000000', array('20240911T090000', '20240912T090000')),
+            array('20240911T000000', array('20240910T090000', '20240912T090000')),
+        ) as $case) {
+            $ical = $this->parseMovedOccurrence('20240920T090000', $case[0], false, true);
+            $starts = array_map(function ($event) {
+                return $event->dtstart;
+            }, $ical->events());
+            sort($starts);
+
+            $this->assertSame($case[1], $starts);
+            $this->assertSame(2, $ical->eventCount);
+        }
+    }
+
     private function parseMovedOccurrence($movedStart, $recurrenceId, $overrideFirst, $filter)
     {
         $master = implode(PHP_EOL, array(
