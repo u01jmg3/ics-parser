@@ -763,6 +763,92 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testMonthlyBySetPosInAnyOrder()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230102T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230131T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230201T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230228T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230301T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230331T100000', 'message' => '6th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230102T100000',
+                'DTEND:20230102T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1,1;COUNT=6',
+            ),
+            6,
+            $checks
+        );
+    }
+
+    public function testMonthlyBySetPosMatchingTheSameDayTwice()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230123T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230130T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230227T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230327T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230424T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230522T100000', 'message' => '6th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230123T100000',
+                'DTEND:20230123T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=MO;BYSETPOS=4,-1;COUNT=6',
+            ),
+            6,
+            $checks
+        );
+    }
+
+    public function testMonthlyBySetPosWithByDayAndByMonthDay()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230113T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230217T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230317T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230414T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230513T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230113T100000',
+                'DTEND:20230113T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=FR,SA;BYMONTHDAY=13,14,15,16,17,18,19;BYSETPOS=1;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testYearlyBySetPosInAnyOrder()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230102T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20231225T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20240101T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20241230T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20250106T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230102T100000',
+                'DTEND:20230102T110000',
+                'RRULE:FREQ=YEARLY;BYDAY=MO;BYSETPOS=-1,1;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
