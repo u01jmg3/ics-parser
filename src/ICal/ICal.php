@@ -2022,7 +2022,7 @@ class ICal
         // Start with every day of the year, in ascending order, and keep the ones that all stanzas allow
         $matchingDays = range(1, $yearDateTime->format('L') ? 366 : 365);
         foreach ($matches as $days) {
-            $matchingDays = array_intersect($matchingDays, $days);
+            $matchingDays = array_intersect($matchingDays, array_map('intval', $days));
         }
 
         return array_values($matchingDays);
