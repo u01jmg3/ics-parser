@@ -870,7 +870,7 @@ class ICal
 
         if ($events !== array()) {
             foreach ($events as $key => $anEvent) {
-                if ($anEvent === null) {
+                if (is_null($anEvent)) {
                     $this->eventCount--;
 
                     unset($events[$key]);
@@ -2511,7 +2511,7 @@ class ICal
             if (
                 ($eventStart >= $rangeStart && $eventStart < $rangeEnd)         // Event start date contained in the range
                 || (
-                    $eventEnd !== null
+                    !is_null($eventEnd)
                     && (
                         ($eventEnd > $rangeStart && $eventEnd <= $rangeEnd)     // Event end date contained in the range
                         || ($eventStart < $rangeStart && $eventEnd > $rangeEnd) // Event starts before and finishes after range
@@ -2596,7 +2596,7 @@ class ICal
 
         foreach ($tza as $zone) {
             foreach ($zone as $item) {
-                if ($item['timezone_id'] !== null) {
+                if (!is_null($item['timezone_id'])) {
                     $valid[$item['timezone_id']] = true;
                 }
             }

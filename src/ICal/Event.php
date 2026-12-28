@@ -186,7 +186,13 @@ class Event
     protected function prepareData($value)
     {
         if (is_string($value)) {
-            return stripslashes(trim(str_replace('\n', "\n", $value)));
+            // Unescape TEXT values in a single pass (RFC 5545 3.3.11), so that `\\n` stays a
+            // backslash followed by `n` and both `\n` and `\N` become a line break
+            $result = preg_replace_callback('/\\\\(.?)/s', function ($matches) {
+                return ($matches[1] === 'n' || $matches[1] === 'N') ? "\n" : $matches[1];
+            }, $value);
+
+            return trim(is_null($result) ? '' : $result);
         }
 
         if (is_array($value)) {
