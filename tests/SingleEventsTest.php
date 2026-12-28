@@ -485,6 +485,50 @@ class SingleEventsTest extends TestCase
         );
     }
 
+    public function testTodoAlarmIsNotAddedToTheEventBeforeIt()
+    {
+        $calendar = <<<'ICS'
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:event-1
+DTSTAMP:20260101T000000Z
+DTSTART:20260105T100000Z
+DTEND:20260105T110000Z
+SUMMARY:Meeting
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VTODO
+UID:todo-1
+DTSTAMP:20260101T000000Z
+SUMMARY:Pay rent
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P1D
+END:VALARM
+STATUS:CANCELLED
+END:VTODO
+END:VCALENDAR
+ICS;
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString($calendar);
+
+        $events = $ical->events();
+        $todo   = $ical->cal['VTODO'][0];
+
+        $this->assertCount(1, $events);
+        $this->assertSame('CONFIRMED', $events[0]->status);
+        $this->assertSame('-PT15M', $ical->cal['VEVENT'][0]['VALARM']['TRIGGER']);
+        $this->assertSame('CANCELLED', $todo['STATUS']);
+        $this->assertSame('-P1D', $todo['VALARM']['TRIGGER']);
+    }
+
     public function assertEventFile($defaultTimeZone, $file, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
