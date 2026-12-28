@@ -130,6 +130,13 @@ class ICal
     protected $lastKeyword;
 
     /**
+     * The component that contains the current VALARM (`VEVENT` or `VTODO`)
+     *
+     * @var string
+     */
+    protected $alarmParent = 'VEVENT';
+
+    /**
      * Cache valid IANA time zone IDs to avoid unnecessary lookups
      *
      * @var array
@@ -750,12 +757,16 @@ class ICal
                                 $this->alarmCount++;
                             }
 
+                            if ($component !== 'VALARM') {
+                                $this->alarmParent = ($component === 'VTODO') ? 'VTODO' : 'VEVENT';
+                            }
+
                             $component = 'VALARM';
 
                             break;
 
                         case 'END:VALARM':
-                            $component = 'VEVENT';
+                            $component = $this->alarmParent;
 
                             break;
 
@@ -942,8 +953,8 @@ class ICal
 
         switch ($component) {
             case 'VALARM':
-                $key1 = 'VEVENT';
-                $key2 = ($this->eventCount - 1);
+                $key1 = $this->alarmParent;
+                $key2 = (($key1 === 'VTODO') ? $this->todoCount : $this->eventCount) - 1;
                 $key3 = $component;
 
                 if (!isset($this->cal[$key1][$key2][$key3]["{$keyword}_array"])) {
