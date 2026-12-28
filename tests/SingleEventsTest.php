@@ -83,6 +83,29 @@ class SingleEventsTest extends TestCase
         );
     }
 
+    public function testEscapedTextValues()
+    {
+        $testIcal = implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:escaped-text',
+            'DTSTART:20180626T070000Z',
+            'SUMMARY:Line one\\NLine two',
+            'DESCRIPTION:Path C:\\\\new\\, folder\\; done\\nNext line',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ));
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString($testIcal);
+
+        $events = $ical->events();
+
+        $this->assertSame("Line one\nLine two", $events[0]->summary);
+        $this->assertSame("Path C:\\new, folder; done\nNext line", $events[0]->description);
+    }
+
     public function assertVEVENT($defaultTimeZone, $dtstart, $dtend, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
