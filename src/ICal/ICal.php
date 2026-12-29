@@ -1523,6 +1523,10 @@ class ICal
                 $eventKeysToRemove[] = $key;
             }
 
+            if (!isset($this->frequencyConversion[$frequency])) {
+                continue;
+            }
+
             /**
              * Determine at what point we should stop calculating recurrences
              * by looking at the UNTIL or COUNT rrule stanza, or, if neither
