@@ -1132,6 +1132,39 @@ class RecurrencesTest extends TestCase
         $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
     }
 
+    public function testUnsupportedFrequencyDoesNotPreventOtherRecurrences()
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:hourly',
+            'DTSTART:19970902T090000Z',
+            'RRULE:FREQ=HOURLY;INTERVAL=3;UNTIL=19970902T170000Z',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:minutely',
+            'DTSTART:19970902T100000Z',
+            'RRULE:FREQ=MINUTELY;COUNT=2',
+            'EXDATE:19970902T100000Z',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:daily',
+            'DTSTART:19970902T120000Z',
+            'RRULE:FREQ=DAILY;COUNT=2',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $starts = array_map(function ($event) {
+            return $event->dtstart;
+        }, $ical->sortEventsWithOrder($ical->events()));
+
+        $this->assertSame(array('19970902T090000Z', '19970902T120000Z', '19970903T120000Z'), $starts);
+        $this->assertSame(3, $ical->eventCount);
+    }
+
     /**
      * @dataProvider provideRecurringDurationsAcrossClockChange
      */
