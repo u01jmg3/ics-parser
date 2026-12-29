@@ -141,6 +141,37 @@ class SingleEventsTest extends TestCase
         );
     }
 
+    public function testICalDateWithTimeZoneDurationFallsBackToDtstartWithoutFullArray()
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+
+        $withoutArray = array(
+            'DTSTART'        => '20250309T003000Z',
+            'DURATION'       => 'PT4H',
+            'DURATION_array' => array(array(), 'PT4H', new \DateInterval('PT4H')),
+        );
+        $this->assertSame('20250309T043000', $ical->iCalDateWithTimeZone($withoutArray, 'DURATION'));
+
+        $withoutIndexThree = array(
+            'DTSTART'        => '20250309T003000Z',
+            'DTSTART_array'  => array(array(), '20250309T003000Z', 1741480200),
+            'DURATION'       => 'PT4H',
+            'DURATION_array' => array(array(), 'PT4H', new \DateInterval('PT4H')),
+        );
+        $this->assertSame('20250309T043000', $ical->iCalDateWithTimeZone($withoutIndexThree, 'DURATION'));
+
+        $icalNewYork = new ICal(false, $this->getOptions('America/New_York'));
+        $withFullArray = array(
+            'DTSTART'        => '20250309T003000',
+            'DTSTART_array'  => array(array('TZID' => 'America/New_York'), '20250309T003000', 1741498200, 'TZID=America/New_York:20250309T003000'),
+            'DURATION'       => 'PT4H',
+            'DURATION_array' => array(array(), 'PT4H', new \DateInterval('PT4H')),
+        );
+        $this->assertSame('20250309T053000', $icalNewYork->iCalDateWithTimeZone($withFullArray, 'DURATION'));
+    }
+
     public function assertVEVENT($defaultTimeZone, $dtstart, $dtend, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);

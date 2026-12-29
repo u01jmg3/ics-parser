@@ -1315,7 +1315,8 @@ class ICal
         $dateArray = $event["{$key}_array"];
 
         if ($key === 'DURATION') {
-            $dateTime = $this->parseDuration($event['DTSTART_array'][3], $dateArray[2]);
+            $dtstart  = (isset($event['DTSTART_array'][3]) && $event['DTSTART_array'][3] !== '') ? $event['DTSTART_array'][3] : $event['DTSTART'];
+            $dateTime = $this->parseDuration($dtstart, $dateArray[2]);
 
             if ($dateTime instanceof \DateTime === false) {
                 trigger_error("ICal::iCalDateWithTimeZone: Invalid date passed ({$event['DTSTART']})", E_USER_NOTICE);
