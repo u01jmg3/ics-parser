@@ -1785,10 +1785,9 @@ class ICal
 
             // Determine event length
             $eventLength = 0;
+            $duration    = null;
             if (isset($anEvent['DURATION'])) {
-                $clonedDateTime = clone $initialEventDate;
-                $endDate        = $clonedDateTime->add($anEvent['DURATION_array'][2]);
-                $eventLength    = $endDate->getTimestamp() - $anEvent['DTSTART_array'][2];
+                $duration = $anEvent['DURATION_array'][2];
             } elseif (isset($anEvent['DTEND_array'])) {
                 $eventLength = $anEvent['DTEND_array'][2] - $anEvent['DTSTART_array'][2];
             }
@@ -1808,7 +1807,7 @@ class ICal
 
             // Populate the `DT{START|END}[_array]`s
             $eventRecurrences = array_map(
-                function ($recurringDatetime) use ($anEvent, $eventLength, $initialDateWasUTC, $dateParamArray) {
+                function ($recurringDatetime) use ($anEvent, $duration, $eventLength, $initialDateWasUTC, $dateParamArray) {
                     $tzidPrefix = (isset($dateParamArray['TZID'])) ? 'TZID=' . $this->escapeParamText($dateParamArray['TZID']) . ':' : '';
 
                     foreach (array('DTSTART', 'DTEND') as $dtkey) {
@@ -1822,7 +1821,11 @@ class ICal
                         );
 
                         if ($dtkey !== 'DTEND') {
-                            $recurringDatetime->modify("{$eventLength} seconds");
+                            if ($duration instanceof \DateInterval) {
+                                $this->addDuration($recurringDatetime, $duration);
+                            } else {
+                                $recurringDatetime->modify("{$eventLength} seconds");
+                            }
                         }
                     }
 
@@ -2623,6 +2626,25 @@ class ICal
     }
 
     /**
+     * Adds a duration to a date, keeping local time for calendar units and exact time for clock units
+     *
+     * @param  \DateTime     $dateTime
+     * @param  \DateInterval $duration
+     * @return \DateTime
+     */
+    protected function addDuration(\DateTime $dateTime, \DateInterval $duration)
+    {
+        $dateTime->modify("{$duration->y} year");
+        $dateTime->modify("{$duration->m} month");
+        $dateTime->modify("{$duration->d} day");
+
+        // Days keep the local time, but hours, minutes and seconds are exact across a clock change
+        $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
+
+        return $dateTime;
+    }
+
+    /**
      * Parses a duration and applies it to a date
      *
      * @param  string        $date
@@ -2637,14 +2659,7 @@ class ICal
             return false;
         }
 
-        $dateTime->modify("{$duration->y} year");
-        $dateTime->modify("{$duration->m} month");
-        $dateTime->modify("{$duration->d} day");
-
-        // Days keep the local time, but hours, minutes and seconds are exact across a clock change
-        $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
-
-        return $dateTime;
+        return $this->addDuration($dateTime, $duration);
     }
 
     /**
