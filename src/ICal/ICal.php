@@ -706,14 +706,14 @@ class ICal
                 $values  = $add[1]; // May be an array containing multiple values
 
                 if (!is_array($values)) {
-                    if (!empty($values)) {
+                    if ($values !== '') {
                         $values     = array($values); // Make an array as not one already
                         $blankArray = array(); // Empty placeholder array
                         $values[]   = $blankArray;
                     } else {
                         $values = array(); // Use blank array to ignore this line
                     }
-                } elseif (empty($values[0])) {
+                } elseif ($values[0] === '') {
                     $values = array(); // Use blank array to ignore this line
                 }
 
