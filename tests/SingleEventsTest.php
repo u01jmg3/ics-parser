@@ -529,6 +529,53 @@ ICS;
         $this->assertSame('-P1D', $todo['VALARM']['TRIGGER']);
     }
 
+    public function testPropertiesWithTheValueZeroAreKept()
+    {
+        $calendar = <<<'ICS'
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:event-1
+DTSTAMP:20260101T000000Z
+DTSTART:20260105T100000Z
+DTEND:20260105T110000Z
+SUMMARY:0
+DESCRIPTION;LANGUAGE=en:0
+LOCATION:
+COMMENT;LANGUAGE=en:
+SEQUENCE:0
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+REPEAT:0
+END:VALARM
+END:VEVENT
+BEGIN:VTODO
+UID:todo-1
+DTSTAMP:20260101T000000Z
+PERCENT-COMPLETE:0
+END:VTODO
+END:VCALENDAR
+ICS;
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString($calendar);
+
+        $events = $ical->events();
+
+        $this->assertCount(1, $events);
+        $this->assertSame('0', $events[0]->summary);
+        $this->assertSame('0', $events[0]->description);
+        $this->assertSame(array(array('LANGUAGE' => 'en'), '0'), $events[0]->description_array);
+        $this->assertSame('0', $events[0]->sequence);
+        $this->assertSame('0', $ical->cal['VEVENT'][0]['VALARM']['REPEAT']);
+        $this->assertSame('0', $ical->cal['VTODO'][0]['PERCENT-COMPLETE']);
+
+        // Properties without a value are still ignored
+        $this->assertArrayNotHasKey('LOCATION', $ical->cal['VEVENT'][0]);
+        $this->assertArrayNotHasKey('COMMENT', $ical->cal['VEVENT'][0]);
+    }
+
     public function assertEventFile($defaultTimeZone, $file, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
