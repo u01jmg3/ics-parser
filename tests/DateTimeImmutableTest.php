@@ -126,4 +126,39 @@ class DateTimeImmutableTest extends TestCase
 
         $this->assertFalse($result);
     }
+
+    public function testParseDurationImmutablePreservesTimeZoneAndDst()
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal();
+
+        $springHours = self::getMethod('parseDuration')->invokeArgs(
+            $ical,
+            array('TZID=America/New_York:20250309T003000', new \DateInterval('PT4H'), true)
+        );
+        $this->assertInstanceOf(\DateTimeImmutable::class, $springHours);
+        $this->assertSame('America/New_York', $springHours->getTimezone()->getName());
+        $this->assertSame('2025-03-09 05:30:00', $springHours->format('Y-m-d H:i:s'));
+
+        $modified = $springHours->modify('+1 day');
+        $this->assertSame('2025-03-09 05:30:00', $springHours->format('Y-m-d H:i:s'));
+        $this->assertSame('2025-03-10 05:30:00', $modified->format('Y-m-d H:i:s'));
+
+        $fallHours = self::getMethod('parseDuration')->invokeArgs(
+            $ical,
+            array('TZID=America/New_York:20251102T003000', new \DateInterval('PT4H'), true)
+        );
+        $this->assertInstanceOf(\DateTimeImmutable::class, $fallHours);
+        $this->assertSame('America/New_York', $fallHours->getTimezone()->getName());
+        $this->assertSame('2025-11-02 03:30:00', $fallHours->format('Y-m-d H:i:s'));
+
+        $springDay = self::getMethod('parseDuration')->invokeArgs(
+            $ical,
+            array('TZID=America/New_York:20250308T120000', new \DateInterval('P1D'), true)
+        );
+        $this->assertInstanceOf(\DateTimeImmutable::class, $springDay);
+        $this->assertSame('America/New_York', $springDay->getTimezone()->getName());
+        $this->assertSame('2025-03-09 12:00:00', $springDay->format('Y-m-d H:i:s'));
+    }
 }

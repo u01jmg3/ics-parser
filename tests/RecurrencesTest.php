@@ -1165,6 +1165,89 @@ class RecurrencesTest extends TestCase
         $this->assertSame(3, $ical->eventCount);
     }
 
+    /**
+     * @dataProvider provideRecurringDurationsAcrossClockChange
+     */
+    public function testRecurringDurationAcrossClockChange($dtstart, $duration, $calendarTimeZone, $expectedStarts, $expectedEnds, $expectedElapsed)
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal(false, $this->getOptions($calendarTimeZone));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'X-WR-TIMEZONE:' . $calendarTimeZone,
+            'BEGIN:VEVENT',
+            'UID:recurring-duration-dst',
+            'SUMMARY:Recurring duration across DST',
+            $dtstart,
+            $duration,
+            'RRULE:FREQ=DAILY;COUNT=3',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->sortEventsWithOrder($ical->events());
+
+        $this->assertCount(3, $events);
+        $this->assertSame($expectedStarts, array_map(function ($event) {
+            return $event->dtstart_tz;
+        }, $events));
+        $this->assertSame($expectedEnds, array_map(function ($event) {
+            return $event->dtend_tz;
+        }, $events));
+
+        for ($i = 1; $i < count($events); $i++) {
+            $this->assertSame($expectedElapsed[$i - 1], $events[$i]->dtend_array[2] - $events[$i]->dtstart_array[2]);
+        }
+    }
+
+    public static function provideRecurringDurationsAcrossClockChange()
+    {
+        return array(
+            'Hours across the start of DST' => array(
+                'DTSTART;TZID=America/New_York:20250308T003000',
+                'DURATION:PT4H',
+                'America/New_York',
+                array('20250308T003000', '20250309T003000', '20250310T003000'),
+                array('20250308T043000', '20250309T053000', '20250310T043000'),
+                array(14400, 14400),
+            ),
+            'Hours across the end of DST' => array(
+                'DTSTART;TZID=America/New_York:20251101T003000',
+                'DURATION:PT4H',
+                'America/New_York',
+                array('20251101T003000', '20251102T003000', '20251103T003000'),
+                array('20251101T043000', '20251102T033000', '20251103T043000'),
+                array(14400, 14400),
+            ),
+            'Day across the start of DST' => array(
+                'DTSTART;TZID=America/New_York:20250308T120000',
+                'DURATION:P1D',
+                'America/New_York',
+                array('20250308T120000', '20250309T120000', '20250310T120000'),
+                array('20250309T120000', '20250310T120000', '20250311T120000'),
+                array(86400, 86400),
+            ),
+            'Day and hours across the start of DST' => array(
+                'DTSTART;TZID=America/New_York:20250308T003000',
+                'DURATION:P1DT4H',
+                'America/New_York',
+                array('20250308T003000', '20250309T003000', '20250310T003000'),
+                array('20250309T053000', '20250310T043000', '20250311T043000'),
+                array(97200, 100800),
+            ),
+            'Hours across the start of DST, other calendar time zone' => array(
+                'DTSTART;TZID=America/New_York:20250308T003000',
+                'DURATION:PT4H',
+                'Europe/Berlin',
+                array('20250308T063000', '20250309T063000', '20250310T053000'),
+                array('20250308T103000', '20250309T103000', '20250310T093000'),
+                array(14400, 14400),
+            ),
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
