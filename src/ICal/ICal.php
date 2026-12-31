@@ -2555,8 +2555,15 @@ class ICal
         }
 
         foreach ($events as $anEvent) {
-            $eventStart = $anEvent->dtstart_array[2];
+            $dtstart    = $anEvent->dtstart_array;
+            $eventStart = $dtstart[2];
             $eventEnd   = (isset($anEvent->dtend_array[2])) ? $anEvent->dtend_array[2] : null;
+
+            // An event can have a `DURATION` instead of a `DTEND`
+            if (is_null($eventEnd) && isset($anEvent->duration_array[2])) {
+                $durationEnd = $this->parseDuration($dtstart[3], $anEvent->duration_array[2]);
+                $eventEnd    = ($durationEnd === false) ? null : $durationEnd->getTimestamp();
+            }
 
             if (
                 ($eventStart >= $rangeStart && $eventStart < $rangeEnd)         // Event start date contained in the range
