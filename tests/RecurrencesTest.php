@@ -1403,14 +1403,14 @@ class RecurrencesTest extends TestCase
     /**
      * @dataProvider provideSeveralCalendars
      */
-    public function testRecurrencesInSeveralCalendars(array $firstCalendarEvents, array $secondCalendarEvents, array $expectedEvents)
+    public function testRecurrencesInSeveralCalendars(array $firstCalendarEvents, array $secondCalendarEvents, array $expectedEvents, array $options = array())
     {
         date_default_timezone_set('UTC');
 
         $ical = new ICal(array(
             array_merge($this->getIcalHeader(), $firstCalendarEvents, $this->getIcalFooter()),
             array_merge($this->getIcalHeader(), $secondCalendarEvents, $this->getIcalFooter()),
-        ), $this->getOptions('UTC'));
+        ), $options + $this->getOptions('UTC'));
 
         $this->assertSame($expectedEvents, array_map(function ($event) {
             return "{$event->dtstart} {$event->summary}";
@@ -1480,6 +1480,18 @@ class RecurrencesTest extends TestCase
                     '20250120T090000Z Meeting',
                     '20250120T090000Z Meeting',
                 ),
+            ),
+            'Events of the last 100 years' => array(
+                $meeting,
+                $lunch,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+                array('filterDaysBefore' => 36500),
+            ),
+            'Without recurrences' => array(
+                $meeting,
+                $lunch,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch'),
+                array('skipRecurrence' => true),
             ),
         );
     }
