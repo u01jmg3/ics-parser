@@ -693,6 +693,14 @@ class ICal
         $lines = $this->unfold($lines);
 
         if (stristr($lines[0], 'BEGIN:VCALENDAR') !== false) {
+            // Set the events of previous calendars aside, as they have already been processed
+            $previousEvents     = isset($this->cal['VEVENT']) ? $this->cal['VEVENT'] : array();
+            $previousEventCount = $this->eventCount;
+
+            unset($this->cal['VEVENT']);
+            $this->eventCount                 = 0;
+            $this->alteredRecurrenceInstances = array();
+
             $component = '';
             foreach ($lines as $line) {
                 $line = rtrim($line); // Trim trailing whitespace
@@ -839,6 +847,14 @@ class ICal
 
             if ($this->shouldFilterByWindow) {
                 $this->reduceEventsToMinMaxRange();
+            }
+
+            $this->eventCount += $previousEventCount;
+
+            if ($previousEvents !== array()) {
+                $events = isset($this->cal['VEVENT']) ? $this->cal['VEVENT'] : array();
+
+                $this->cal['VEVENT'] = array_merge($previousEvents, $events);
             }
 
             $this->processDateConversions();
