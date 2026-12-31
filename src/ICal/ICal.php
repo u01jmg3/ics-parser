@@ -65,6 +65,13 @@ class ICal
     public $defaultSpan = 2;
 
     /**
+     * Maximum occurrences per sub-daily rule, including DTSTART. Zero disables expansion.
+     *
+     * @var integer
+     */
+    public $maxSubDailyOccurrences = 0;
+
+    /**
      * Enables customisation of the default time zone
      *
      * @var string|null
@@ -180,10 +187,13 @@ class ICal
      * @var array
      */
     protected $frequencyConversion = array(
-        'DAILY'   => 'day',
-        'WEEKLY'  => 'week',
-        'MONTHLY' => 'month',
-        'YEARLY'  => 'year',
+        'SECONDLY' => 'second',
+        'MINUTELY' => 'minute',
+        'HOURLY'   => 'hour',
+        'DAILY'    => 'day',
+        'WEEKLY'   => 'week',
+        'MONTHLY'  => 'month',
+        'YEARLY'   => 'year',
     );
 
     /**
@@ -234,6 +244,7 @@ class ICal
         'filterDaysAfter',
         'filterDaysBefore',
         'httpUserAgent',
+        'maxSubDailyOccurrences',
         'skipRecurrence',
     );
 
@@ -1428,6 +1439,30 @@ class ICal
     }
 
     /**
+     * A two-year span can contain millions of occurrences. Only expand simple
+     * timed rules with an explicit integer limit, even for untyped options.
+     *
+     * @param  mixed  $limit
+     * @param  array  $rrules
+     * @param  string $dtstart
+     * @return integer
+     */
+    private function subDailyOccurrenceLimit($limit, array $rrules, $dtstart)
+    {
+        if (!is_int($limit) || $limit < 2 || strpos($dtstart, 'T') === false) {
+            return 0;
+        }
+
+        if (isset($rrules['INTERVAL']) && (int) $rrules['INTERVAL'] < 1) {
+            return 0;
+        }
+
+        $unsupported = array_diff(array_keys($rrules), array('FREQ', 'INTERVAL', 'COUNT', 'UNTIL', 'WKST'));
+
+        return $unsupported === array() ? $limit : 0;
+    }
+
+    /**
      * Processes recurrence rules
      *
      * @return void
@@ -1545,7 +1580,17 @@ class ICal
              */
             $count      = 1;
             $countLimit = (isset($rrules['COUNT'])) ? intval($rrules['COUNT']) : PHP_INT_MAX;
-            $now        = date_create();
+            $subDaily   = in_array($frequency, array('HOURLY', 'MINUTELY', 'SECONDLY'), true);
+            if ($subDaily) {
+                $limit = $this->subDailyOccurrenceLimit($this->maxSubDailyOccurrences, $rrules, $anEvent['DTSTART']);
+                if ($limit === 0) {
+                    continue;
+                }
+
+                $countLimit = min($countLimit, $limit);
+            }
+
+            $now = date_create();
 
             $until = $now === false
                 ? 0
@@ -1589,6 +1634,9 @@ class ICal
 
                 // phpcs:ignore Squiz.ControlStructures.SwitchDeclaration.MissingDefault
                 switch ($frequency) {
+                    case 'SECONDLY':
+                    case 'MINUTELY':
+                    case 'HOURLY':
                     case 'DAILY':
                         if (isset($rrules['BYMONTHDAY']) && (is_array($rrules['BYMONTHDAY']) && $rrules['BYMONTHDAY'] !== array())) {
                             if (!isset($monthDays)) {
@@ -1739,8 +1787,10 @@ class ICal
                 }
 
                 foreach ($candidateDateTimes as $candidate) {
-                    // If the clock skipped this time on an earlier date, $candidate is still an hour late
-                    $candidate->modify($initialEventDate->format('H:i:s'));
+                    if (!$subDaily) {
+                        // If the clock skipped this time on an earlier date, $candidate is still an hour late
+                        $candidate->modify($initialEventDate->format('H:i:s'));
+                    }
 
                     $timestamp = $candidate->getTimestamp();
                     if ($timestamp <= $initialEventDate->getTimestamp()) {

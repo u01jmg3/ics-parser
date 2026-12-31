@@ -1132,6 +1132,113 @@ class RecurrencesTest extends TestCase
         $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
     }
 
+    public function testHourlyRecurrencesRespectUntilAndTimeZone()
+    {
+        $ical = new ICal(false, array('maxSubDailyOccurrences' => 10));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:hourly',
+            'DTSTART;TZID=America/New_York:19970902T090000',
+            'DTEND;TZID=America/New_York:19970902T093000',
+            'RRULE:FREQ=HOURLY;INTERVAL=3;UNTIL=19970902T190000Z',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->events();
+        $this->assertCount(3, $events);
+        $this->assertSame('19970902T120000', $events[1]->dtstart);
+        $this->assertSame('19970902T150000', $events[2]->dtstart);
+        $this->assertSame('19970902T153000', $events[2]->dtend);
+        $this->assertSame('America/New_York', $events[2]->dtstart_array[0]['TZID']);
+    }
+
+    public function testMinutelyRecurrencesCountExcludedInstances()
+    {
+        $ical = new ICal(false, array('maxSubDailyOccurrences' => 8));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:minutely',
+            'DTSTART:19970902T230000Z',
+            'RRULE:FREQ=MINUTELY;INTERVAL=90;COUNT=4',
+            'EXDATE:19970903T003000Z',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->events();
+        $this->assertCount(3, $events);
+        $this->assertSame('19970903T020000Z', $events[1]->dtstart);
+        $this->assertSame('19970903T033000Z', $events[2]->dtstart);
+    }
+
+    public function testSecondlyRecurrencesHaveAPerEventLimit()
+    {
+        $ical = new ICal(false, array('maxSubDailyOccurrences' => 3));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:seconds',
+            'DTSTART:19970902T235959Z',
+            'RRULE:FREQ=SECONDLY',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->events();
+        $this->assertCount(3, $events);
+        $this->assertSame('19970903T000000Z', $events[1]->dtstart);
+        $this->assertSame('19970903T000001Z', $events[2]->dtstart);
+    }
+
+    public function testSubDailyExpansionRequiresAnIntegerLimit()
+    {
+        foreach (array('3', 3.5, true, null, -1, 0, 1) as $limit) {
+            $ical = new ICal(false, array('maxSubDailyOccurrences' => $limit));
+            $ical->initString(implode(PHP_EOL, array(
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:invalid-limit',
+                'DTSTART:19970902T090000Z',
+                'RRULE:FREQ=SECONDLY;COUNT=3',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            )));
+
+            $this->assertCount(1, $ical->events());
+        }
+    }
+
+    public function testUnsupportedSubDailyRulesKeepOnlyTheInitialEvent()
+    {
+        foreach (array(
+            array('19970902', 'FREQ=HOURLY'),
+            array('19970902T090000Z', 'FREQ=MINUTELY;BYHOUR=10'),
+            array('19970902T090000Z', 'FREQ=SECONDLY;INTERVAL=0'),
+        ) as $rule) {
+            $ical = new ICal(false, array('maxSubDailyOccurrences' => 3));
+            $ical->initString(implode(PHP_EOL, array(
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:unsupported',
+                'DTSTART:' . $rule[0],
+                'RRULE:' . $rule[1],
+                'END:VEVENT',
+                'END:VCALENDAR',
+            )));
+
+            $this->assertCount(1, $ical->events());
+            $this->assertSame($rule[0], $ical->events()[0]->dtstart);
+        }
+    }
+
     public function testUnsupportedFrequencyDoesNotPreventOtherRecurrences()
     {
         $ical = new ICal(false, $this->getOptions('UTC'));
