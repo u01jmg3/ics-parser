@@ -1855,7 +1855,12 @@ class ICal
 
                 // All-day events last whole days, but a day on which the clock changes has 23 or 25 hours
                 if (strlen($anEvent['DTSTART_array'][1]) === 8 && strlen($anEvent['DTEND_array'][1]) === 8) {
-                    $duration = new \DateInterval('P' . max(0, (int) round($eventLength / 86400)) . 'D');
+                    $startDate = \DateTimeImmutable::createFromFormat('!Ymd', $anEvent['DTSTART_array'][1], new \DateTimeZone('UTC'));
+                    $endDate   = \DateTimeImmutable::createFromFormat('!Ymd', $anEvent['DTEND_array'][1], new \DateTimeZone('UTC'));
+
+                    if ($startDate !== false && $endDate !== false) {
+                        $duration = new \DateInterval('P' . max(0, (int) $startDate->diff($endDate)->format('%r%a')) . 'D');
+                    }
                 }
             }
 
