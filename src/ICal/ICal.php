@@ -1581,8 +1581,10 @@ class ICal
             $count      = 1;
             $countLimit = (isset($rrules['COUNT'])) ? intval($rrules['COUNT']) : PHP_INT_MAX;
             $subDaily   = in_array($frequency, array('HOURLY', 'MINUTELY', 'SECONDLY'), true);
+
             if ($subDaily) {
                 $limit = $this->subDailyOccurrenceLimit($this->maxSubDailyOccurrences, $rrules, $anEvent['DTSTART']);
+
                 if ($limit === 0) {
                     continue;
                 }
