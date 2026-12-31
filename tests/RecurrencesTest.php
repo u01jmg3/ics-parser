@@ -1248,6 +1248,51 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider provideRecurringFullDaysAcrossClockChange
+     */
+    public function testRecurringFullDaysAcrossClockChange($dtstart, $dtend, $rrule, $expectedEnds)
+    {
+        date_default_timezone_set('Europe/Berlin');
+
+        $ical = new ICal(false, $this->getOptions('Europe/Berlin'));
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            $this->formatIcalEvent(array(
+                "DTSTART;VALUE=DATE:{$dtstart}",
+                "DTEND;VALUE=DATE:{$dtend}",
+                $rrule,
+            )),
+            $this->getIcalFooter()
+        )));
+
+        $this->assertSame($expectedEnds, array_map(function ($event) {
+            return $event->dtend_tz;
+        }, $ical->events()));
+    }
+
+    public static function provideRecurringFullDaysAcrossClockChange()
+    {
+        return array(
+            'First event on the day DST starts' => array(
+                '20250330', '20250331', 'RRULE:FREQ=WEEKLY;COUNT=3',
+                array('20250331T000000', '20250407T000000', '20250414T000000'),
+            ),
+            'First event on the day DST ends' => array(
+                '20251026', '20251027', 'RRULE:FREQ=YEARLY;COUNT=2',
+                array('20251027T000000', '20261027T000000'),
+            ),
+            'First event of a week in which DST starts' => array(
+                '20250324', '20250331', 'RRULE:FREQ=WEEKLY;INTERVAL=4;COUNT=3',
+                array('20250331T000000', '20250428T000000', '20250526T000000'),
+            ),
+            'Later event across the start of DST' => array(
+                '20250321', '20250324', 'RRULE:FREQ=WEEKLY;COUNT=3',
+                array('20250324T000000', '20250331T000000', '20250407T000000'),
+            ),
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);

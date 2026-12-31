@@ -1800,6 +1800,11 @@ class ICal
                 $duration = $anEvent['DURATION_array'][2];
             } elseif (isset($anEvent['DTEND_array'])) {
                 $eventLength = $anEvent['DTEND_array'][2] - $anEvent['DTSTART_array'][2];
+
+                // All-day events last whole days, but a day on which the clock changes has 23 or 25 hours
+                if (strlen($anEvent['DTSTART_array'][1]) === 8 && strlen($anEvent['DTEND_array'][1]) === 8) {
+                    $duration = new \DateInterval('P' . max(0, (int) round($eventLength / 86400)) . 'D');
+                }
             }
 
             // Whether or not the initial date was UTC
