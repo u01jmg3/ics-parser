@@ -1059,8 +1059,10 @@ class ICal
                         end($this->cal[$key1][$key2][$key3]);
                         $key = key($this->cal[$key1][$key2][$key3]);
 
-                        $value = explode('/', $value);
-                        $this->cal[$key1][$key2][$key3][$key][] = $value;
+                        // A single property can list several periods (RFC 5545 3.8.2.6)
+                        foreach (explode(',', $value) as $period) {
+                            $this->cal[$key1][$key2][$key3][$key][] = explode('/', $period);
+                        }
                     }
                 } else {
                     $this->cal[$key1][$key2][$key3][] = $value;

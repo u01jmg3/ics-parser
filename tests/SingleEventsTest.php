@@ -172,6 +172,32 @@ class SingleEventsTest extends TestCase
         $this->assertSame('20250309T053000', $icalNewYork->iCalDateWithTimeZone($withFullArray, 'DURATION'));
     }
 
+    public function testFreeBusyPeriodList()
+    {
+        $testIcal = implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VFREEBUSY',
+            'FREEBUSY;FBTYPE=BUSY:19970308T160000Z/PT8H30M,19970308T230000Z/19970309T000000Z',
+            'END:VFREEBUSY',
+            'END:VCALENDAR',
+        ));
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString($testIcal);
+
+        $freeBusy = $ical->freeBusyEvents();
+
+        $this->assertSame(
+            array(
+                array('FBTYPE' => 'BUSY'),
+                array('19970308T160000Z', 'PT8H30M'),
+                array('19970308T230000Z', '19970309T000000Z'),
+            ),
+            $freeBusy[0]['FREEBUSY'][0]
+        );
+    }
+
     public function testEscapedTextValues()
     {
         $testIcal = implode(PHP_EOL, array(
