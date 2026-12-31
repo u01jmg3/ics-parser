@@ -1439,6 +1439,30 @@ class ICal
     }
 
     /**
+     * A two-year span can contain millions of occurrences. Only expand simple
+     * timed rules with an explicit integer limit, even for untyped options.
+     *
+     * @param  mixed  $limit
+     * @param  array  $rrules
+     * @param  string $dtstart
+     * @return integer
+     */
+    private function subDailyOccurrenceLimit($limit, array $rrules, $dtstart)
+    {
+        if (!is_int($limit) || $limit < 2 || strpos($dtstart, 'T') === false) {
+            return 0;
+        }
+
+        if (isset($rrules['INTERVAL']) && (int) $rrules['INTERVAL'] < 1) {
+            return 0;
+        }
+
+        $unsupported = array_diff(array_keys($rrules), array('FREQ', 'INTERVAL', 'COUNT', 'UNTIL', 'WKST'));
+
+        return $unsupported === array() ? $limit : 0;
+    }
+
+    /**
      * Processes recurrence rules
      *
      * @return void
@@ -1558,18 +1582,12 @@ class ICal
             $countLimit = (isset($rrules['COUNT'])) ? intval($rrules['COUNT']) : PHP_INT_MAX;
             $subDaily   = in_array($frequency, array('HOURLY', 'MINUTELY', 'SECONDLY'), true);
             if ($subDaily) {
-                // A default span of two years could generate millions of events.
-                // Only expand simple intervals with an explicit per-rule budget.
-                $unsupported = array_diff(array_keys($rrules), array('FREQ', 'INTERVAL', 'COUNT', 'UNTIL', 'WKST'));
-                if (
-                    !is_int($this->maxSubDailyOccurrences) || $this->maxSubDailyOccurrences < 2
-                    || (isset($rrules['INTERVAL']) && (int) $rrules['INTERVAL'] < 1)
-                    || strpos($anEvent['DTSTART'], 'T') === false || $unsupported !== array()
-                ) {
+                $limit = $this->subDailyOccurrenceLimit($this->maxSubDailyOccurrences, $rrules, $anEvent['DTSTART']);
+                if ($limit === 0) {
                     continue;
                 }
 
-                $countLimit = min($countLimit, $this->maxSubDailyOccurrences);
+                $countLimit = min($countLimit, $limit);
             }
 
             $now = date_create();

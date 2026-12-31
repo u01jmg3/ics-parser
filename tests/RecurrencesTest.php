@@ -1196,6 +1196,25 @@ class RecurrencesTest extends TestCase
         $this->assertSame('19970903T000001Z', $events[2]->dtstart);
     }
 
+    public function testSubDailyExpansionRequiresAnIntegerLimit()
+    {
+        foreach (array('3', 3.5, true, null, -1, 0, 1) as $limit) {
+            $ical = new ICal(false, array('maxSubDailyOccurrences' => $limit));
+            $ical->initString(implode(PHP_EOL, array(
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:invalid-limit',
+                'DTSTART:19970902T090000Z',
+                'RRULE:FREQ=SECONDLY;COUNT=3',
+                'END:VEVENT',
+                'END:VCALENDAR',
+            )));
+
+            $this->assertCount(1, $ical->events());
+        }
+    }
+
     public function testUnsupportedSubDailyRulesKeepOnlyTheInitialEvent()
     {
         foreach (array(
