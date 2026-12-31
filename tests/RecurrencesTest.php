@@ -1132,6 +1132,61 @@ class RecurrencesTest extends TestCase
         $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
     }
 
+    /**
+     * @dataProvider provideOverriddenOccurrences
+     */
+    public function testOverriddenOccurrenceDoesNotInheritFromSeries($recurrenceId, $dtstart, $expectedEnd)
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:meeting',
+            'DTSTART:20250106T090000Z',
+            'DTEND:20250106T100000Z',
+            'RRULE:FREQ=WEEKLY;COUNT=2',
+            'SUMMARY:Meeting',
+            'LOCATION:Room 1',
+            'ATTENDEE;CN=Ann:mailto:ann@example.com',
+            'ATTENDEE;CN=Bob:mailto:bob@example.com',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:meeting',
+            "RECURRENCE-ID:{$recurrenceId}",
+            "DTSTART:{$dtstart}",
+            'DURATION:PT30M',
+            'SUMMARY:Call with Bob',
+            'LOCATION:',
+            'ATTENDEE;CN=Bob:mailto:bob@example.com',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = array();
+        foreach ($ical->events() as $event) {
+            $events[$event->summary] = $event;
+        }
+
+        $this->assertCount(2, $events);
+
+        $this->assertSame('Room 1', $events['Meeting']->location);
+        $this->assertCount(4, $events['Meeting']->attendee_array);
+
+        $this->assertSame($dtstart, $events['Call with Bob']->dtstart);
+        $this->assertSame($expectedEnd, $events['Call with Bob']->dtend_tz);
+        $this->assertNull($events['Call with Bob']->location);
+        $this->assertSame(array(array('CN' => 'Bob'), 'mailto:bob@example.com'), $events['Call with Bob']->attendee_array);
+    }
+
+    public static function provideOverriddenOccurrences()
+    {
+        return array(
+            'First occurrence'  => array('20250106T090000Z', '20250106T140000Z', '20250106T143000'),
+            'Second occurrence' => array('20250113T090000Z', '20250113T140000Z', '20250113T143000'),
+        );
+    }
+
     public function testHourlyRecurrencesRespectUntilAndTimeZone()
     {
         $ical = new ICal(false, array('maxSubDailyOccurrences' => 10));

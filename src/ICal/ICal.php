@@ -1438,8 +1438,7 @@ class ICal
                         unset($this->alteredRecurrenceDates[$event['UID']][$alteredEventKey]);
                         $eventKeysToRemove[] = $alteredEventKey;
 
-                        $alteredEvent = array_replace_recursive($events[$key], $events[$alteredEventKey]);
-                        $this->alteredRecurrenceInstances[$event['UID']]['altered-event'] = array($key => $alteredEvent);
+                        $this->alteredRecurrenceInstances[$event['UID']]['altered-event'] = array($key => $events[$alteredEventKey]);
                     }
                 }
 
