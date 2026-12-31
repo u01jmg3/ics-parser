@@ -1455,6 +1455,102 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider provideSeveralCalendars
+     */
+    public function testRecurrencesInSeveralCalendars(array $firstCalendarEvents, array $secondCalendarEvents, array $expectedEvents, array $options = array())
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal(array(
+            array_merge($this->getIcalHeader(), $firstCalendarEvents, $this->getIcalFooter()),
+            array_merge($this->getIcalHeader(), $secondCalendarEvents, $this->getIcalFooter()),
+        ), $options + $this->getOptions('UTC'));
+
+        $this->assertSame($expectedEvents, array_map(function ($event) {
+            return "{$event->dtstart} {$event->summary}";
+        }, $ical->sortEventsWithOrder($ical->events())));
+        $this->assertSame(count($expectedEvents), $ical->eventCount);
+    }
+
+    public static function provideSeveralCalendars()
+    {
+        $meeting = array(
+            'BEGIN:VEVENT',
+            'UID:meeting',
+            'DTSTART:20250106T090000Z',
+            'DTEND:20250106T100000Z',
+            'RRULE:FREQ=WEEKLY;COUNT=3',
+            'SUMMARY:Meeting',
+            'END:VEVENT',
+        );
+        $meetingWithoutFirst = array_merge(array_slice($meeting, 0, -1), array('EXDATE:20250106T090000Z', 'END:VEVENT'));
+        $movedMeeting        = array(
+            'BEGIN:VEVENT',
+            'UID:meeting',
+            'RECURRENCE-ID:20250113T090000Z',
+            'DTSTART:20250114T090000Z',
+            'DTEND:20250114T100000Z',
+            'SUMMARY:Moved meeting',
+            'END:VEVENT',
+        );
+        $lunch = array(
+            'BEGIN:VEVENT',
+            'UID:lunch',
+            'DTSTART:20250110T120000Z',
+            'DTEND:20250110T130000Z',
+            'SUMMARY:Lunch',
+            'END:VEVENT',
+        );
+
+        return array(
+            'Recurring event in the first calendar' => array(
+                $meeting,
+                $lunch,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+            ),
+            'Recurring event in the second calendar' => array(
+                $lunch,
+                $meeting,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+            ),
+            'Second calendar without events' => array(
+                $meeting,
+                array(),
+                array('20250106T090000Z Meeting', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+            ),
+            'First occurrence excluded in the first calendar' => array(
+                $meetingWithoutFirst,
+                $lunch,
+                array('20250110T120000Z Lunch', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+            ),
+            'Same event in both calendars, moved in the first' => array(
+                array_merge($meeting, $movedMeeting),
+                $meeting,
+                array(
+                    '20250106T090000Z Meeting',
+                    '20250106T090000Z Meeting',
+                    '20250113T090000Z Meeting',
+                    '20250114T090000Z Moved meeting',
+                    '20250120T090000Z Meeting',
+                    '20250120T090000Z Meeting',
+                ),
+            ),
+            'Events of the last 100 years' => array(
+                $meeting,
+                $lunch,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch', '20250113T090000Z Meeting', '20250120T090000Z Meeting'),
+                array('filterDaysBefore' => 36500),
+            ),
+            'Without recurrences' => array(
+                $meeting,
+                $lunch,
+                array('20250106T090000Z Meeting', '20250110T120000Z Lunch'),
+                array('skipRecurrence' => true),
+            ),
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
