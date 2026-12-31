@@ -688,6 +688,46 @@ ICS;
         $this->assertArrayNotHasKey('COMMENT', $ical->cal['VEVENT'][0]);
     }
 
+    /**
+     * @dataProvider provideRangesWithinDuration
+     */
+    public function testEventsFromRangeWithDuration($dtstart, $duration, $rangeStart, $rangeEnd, $expectedCount)
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal(false, $this->getOptions('Europe/Berlin'));
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            $this->formatIcalEvent($dtstart, $duration),
+            $this->getIcalFooter()
+        )));
+
+        $this->assertCount($expectedCount, $ical->eventsFromRange($rangeStart, $rangeEnd));
+    }
+
+    public static function provideRangesWithinDuration()
+    {
+        $dtstart = 'DTSTART;TZID=Europe/Berlin:20250610T090000';
+
+        return array(
+            'Event ends in the range' => array(
+                $dtstart, 'DURATION:PT8H', '2025-06-10 12:00', '2025-06-11 12:00', 1,
+            ),
+            'Event starts before and ends after the range' => array(
+                $dtstart, 'DURATION:PT8H', '2025-06-10 12:00', '2025-06-10 13:00', 1,
+            ),
+            'All-day event of three days' => array(
+                'DTSTART;VALUE=DATE:20250610', 'DURATION:P3D', '2025-06-12', '2025-06-13', 1,
+            ),
+            'Event ends when the range starts' => array(
+                $dtstart, 'DURATION:PT8H', '2025-06-10 17:00', '2025-06-11 12:00', 0,
+            ),
+            'Event starts when the range ends' => array(
+                $dtstart, 'DURATION:PT8H', '2025-06-10 08:00', '2025-06-10 09:00', 0,
+            ),
+        );
+    }
+
     public function assertEventFile($defaultTimeZone, $file, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
