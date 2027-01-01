@@ -1484,8 +1484,10 @@ class RecurrencesTest extends TestCase
             'SUMMARY:Meeting',
             'END:VEVENT',
         );
+
         $meetingWithoutFirst = array_merge(array_slice($meeting, 0, -1), array('EXDATE:20250106T090000Z', 'END:VEVENT'));
-        $movedMeeting        = array(
+
+        $movedMeeting = array(
             'BEGIN:VEVENT',
             'UID:meeting',
             'RECURRENCE-ID:20250113T090000Z',
@@ -1494,6 +1496,7 @@ class RecurrencesTest extends TestCase
             'SUMMARY:Moved meeting',
             'END:VEVENT',
         );
+
         $lunch = array(
             'BEGIN:VEVENT',
             'UID:lunch',
