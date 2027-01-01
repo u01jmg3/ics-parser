@@ -55,6 +55,70 @@ class SingleEventsTest extends TestCase
         );
     }
 
+    public function testNonexistentDateDoesNotProduceEventsInMarch()
+    {
+        $ical = new ICal();
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            $this->formatIcalEvent('DTSTART:20260230T100000Z', 'DTEND:20260230T110000Z'),
+            $this->formatIcalEvent('DTSTART;VALUE=DATE:20260229', 'RRULE:FREQ=DAILY;COUNT=2'),
+            $this->formatIcalEvent('DTSTART;VALUE=DATE:20240229', 'DTEND;VALUE=DATE:20240301'),
+            $this->getIcalFooter()
+        )));
+
+        $this->assertSame(1, $ical->eventCount);
+        $this->assertSame('20240229', $ical->events()[0]->dtstart);
+    }
+
+    public function testInvalidEndDoesNotDiscardAValidStart()
+    {
+        $ical = new ICal();
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            $this->formatIcalEvent('DTSTART:20260228T100000Z', 'DTEND:20260230T110000Z'),
+            $this->getIcalFooter()
+        )));
+
+        $event = $ical->events()[0];
+        $this->assertSame('20260228T100000Z', $event->dtstart);
+        $this->assertSame($event->dtstart_tz, $event->dtend_tz);
+    }
+
+    public function testInvalidRecurrenceIdDoesNotMoveTheFirstOccurrence()
+    {
+        $ical = new ICal();
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            $this->formatIcalEvent('DTSTART:20260302T100000Z', 'RRULE:FREQ=DAILY;COUNT=2'),
+            $this->formatIcalEvent('DTSTART:20260306T120000Z', 'RECURRENCE-ID:20260230T100000Z'),
+            $this->getIcalFooter()
+        )));
+
+        $events = $ical->events();
+        $this->assertCount(2, $events);
+        $this->assertSame('20260302T100000Z', $events[0]->dtstart);
+        $this->assertSame('20260303T100000Z', $events[1]->dtstart);
+    }
+
+    public function testInvalidUntilDoesNotExtendRecurrence()
+    {
+        $this->assertVEVENT('UTC', 'DTSTART:20260228', 'RRULE:FREQ=DAILY;UNTIL=20260230', 1, array());
+    }
+
+    public function testDateAndTimeOverflow()
+    {
+        $ical = new ICal();
+
+        foreach (array('00000230', '20260230', '20261301', '20260132', '20260101T240000', '20260101T126000Z', '20260101T100061') as $date) {
+            $this->assertFalse($ical->isValidDate($date));
+            $this->assertFalse($ical->iCalDateToDateTime($date));
+            $this->assertFalse($ical->iCalDateToDateTime($date, true));
+        }
+
+        $this->assertTrue($ical->isValidDate('00000229'));
+        $this->assertTrue($ical->isValidDate('20161231T235960Z'));
+    }
+
     public function testEventTimeZoneUTC()
     {
         $checks = array(

@@ -1311,6 +1311,10 @@ class ICal
             $dateFormat .= '\THis';
         }
 
+        if (!$this->isValidDate($dateBasic)) {
+            return false;
+        }
+
         if ($immutable) {
             return \DateTimeImmutable::createFromFormat($dateFormat, $dateBasic, $dateTimeZone);
         }
@@ -1405,7 +1409,22 @@ class ICal
                             $date     = sprintf(self::ICAL_DATE_TIME_TEMPLATE, $timeZone) . $date;
                         }
 
-                        $anEvent["{$type}_array"][2] = $this->iCalDateToUnixTimestamp($date);
+                        $dateTime = $this->iCalDateToDateTime($date);
+
+                        if ($dateTime === false) {
+                            if ($type === 'DTEND') {
+                                unset($anEvent['DTEND'], $anEvent['DTEND_array']);
+
+                                continue;
+                            }
+
+                            unset($events[$key]);
+                            $this->eventCount--;
+
+                            continue 2;
+                        }
+
+                        $anEvent["{$type}_array"][2] = $dateTime->getTimestamp();
                         $anEvent["{$type}_array"][3] = $date;
                     }
                 }
@@ -1629,7 +1648,11 @@ class ICal
 
             if (isset($rrules['UNTIL']) && is_string($rrules['UNTIL'])) {
                 $untilDT = $this->iCalDateToDateTime($rrules['UNTIL']);
-                $until   = min($until, ($untilDT === false) ? $until : $untilDT->getTimestamp());
+                if ($untilDT === false) {
+                    continue;
+                }
+
+                $until = min($until, $untilDT->getTimestamp());
 
                 // There are certain edge cases where we need to go a little beyond the UNTIL to
                 // ensure we get all events. Consider:
@@ -1645,7 +1668,7 @@ class ICal
                 //
                 // And as the latter comes after the former, the while loop ends before any dates
                 // in May have the chance to be considered.
-                $untilWhile = min($untilWhile, ($untilDT === false) ? $untilWhile : $untilDT->modify("+1 {$this->frequencyConversion[$frequency]}")->getTimestamp());
+                $untilWhile = min($untilWhile, $untilDT->modify("+1 {$this->frequencyConversion[$frequency]}")->getTimestamp());
             }
 
             $eventRecurrences = array();
@@ -2941,6 +2964,17 @@ class ICal
     {
         if (!$value) {
             return false;
+        }
+
+        if (preg_match('/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?Z?$/D', $value, $date) === 1) {
+            // checkdate starts at year 1. The Gregorian calendar repeats every 400 years.
+            $year = (int) $date[1];
+            if (!checkdate((int) $date[2], (int) $date[3], $year === 0 ? 400 : $year)) {
+                return false;
+            }
+
+            // RFC 5545 allows the value 60 for a leap second.
+            return !isset($date[6]) || ((int) $date[4] < 24 && (int) $date[5] < 60 && (int) $date[6] <= 60);
         }
 
         try {
