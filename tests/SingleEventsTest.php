@@ -138,6 +138,13 @@ class SingleEventsTest extends TestCase
             'Hours across the end of DST' => array(
                 'DTSTART;TZID=America/New_York:20251102T003000', 'DURATION:PT4H', 'America/New_York', '20251102T003000', '20251102T033000',
             ),
+            // RFC 5545 3.3.6 allows a leading plus sign
+            'Leading plus sign' => array(
+                'DTSTART:20250610T180000Z', 'DURATION:+PT1H', 'Europe/Berlin', '20250610T200000', '20250610T210000',
+            ),
+            'Leading plus sign, days' => array(
+                'DTSTART;VALUE=DATE:20250610', 'DURATION:+P2D', 'Europe/Berlin', '20250610T000000', '20250612T000000',
+            ),
         );
     }
 
@@ -196,6 +203,37 @@ class SingleEventsTest extends TestCase
             ),
             $freeBusy[0]['FREEBUSY'][0]
         );
+    }
+
+    public function testInvalidDurationDoesNotStopTheCalendarLoading()
+    {
+        $testIcal = implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:invalid-duration',
+            'DTSTART:20250610T180000Z',
+            'DURATION:-PT1H',
+            'SUMMARY:Invalid duration',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:valid-event',
+            'DTSTART:20250611T180000Z',
+            'DTEND:20250611T190000Z',
+            'SUMMARY:Valid event',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ));
+
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString($testIcal);
+
+        $events = $ical->events();
+
+        $this->assertCount(2, $events);
+        $this->assertSame('Invalid duration', $events[0]->summary);
+        $this->assertNull($events[0]->duration);
+        $this->assertSame('Valid event', $events[1]->summary);
     }
 
     public function testEscapedTextValues()
