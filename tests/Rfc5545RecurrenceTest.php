@@ -797,7 +797,7 @@ class Rfc5545RecurrenceTest extends TestCase
                 'America/New_York',
                 array(
                     'DTSTART;TZID=America/New_York:19970902T090000',
-                    'FREQ=HOURLY;INTERVAL=3;UNTIL=19970902T170000Z',
+                    'RRULE:FREQ=HOURLY;INTERVAL=3;UNTIL=19970902T170000Z',
                 ),
                 3,
                 $checks
