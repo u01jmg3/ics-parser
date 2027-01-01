@@ -1020,7 +1020,7 @@ class ICal
                     $duration = $this->durationToDateInterval($value);
 
                     // Ignore a DURATION that cannot be read rather than failing to parse the whole calendar
-                    if ($duration === null) {
+                    if (is_null($duration)) {
                         break;
                     }
                 }
