@@ -1014,6 +1014,17 @@ class ICal
                     break;
                 }
 
+                $duration = null;
+
+                if (is_string($value) && $keyword === 'DURATION') {
+                    $duration = $this->durationToDateInterval($value);
+
+                    // Ignore a DURATION that cannot be read rather than failing to parse the whole calendar
+                    if (is_null($duration)) {
+                        break;
+                    }
+                }
+
                 if (is_array($value)) {
                     // Add array of properties to the end
                     $this->cal[$key1][$key2]["{$keyword}_array"][] = $value;
@@ -1033,8 +1044,7 @@ class ICal
                     } else {
                         $this->cal[$key1][$key2]["{$keyword}_array"][] = $value;
 
-                        if ($keyword === 'DURATION') {
-                            $duration = new \DateInterval($value);
+                        if ($duration instanceof \DateInterval) {
                             $this->cal[$key1][$key2]["{$keyword}_array"][] = $duration;
                         }
                     }
@@ -2738,6 +2748,26 @@ class ICal
         $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
 
         return $dateTime;
+    }
+
+    /**
+     * Reads a DURATION value such as `PT1H` or `+P1D` into a `DateInterval`
+     *
+     * @param  string $value
+     * @return \DateInterval|null
+     */
+    protected function durationToDateInterval($value)
+    {
+        // RFC 5545 3.3.6 allows a leading plus sign, which `DateInterval` does not accept
+        if (substr($value, 0, 1) === '+') {
+            $value = substr($value, 1);
+        }
+
+        try {
+            return new \DateInterval($value);
+        } catch (\Exception $exception) {
+            return null;
+        }
     }
 
     /**
