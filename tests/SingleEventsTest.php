@@ -625,34 +625,34 @@ class SingleEventsTest extends TestCase
 
     public function testTodoAlarmIsNotAddedToTheEventBeforeIt()
     {
-        $calendar = <<<'ICS'
-BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:-//test//EN
-BEGIN:VEVENT
-UID:event-1
-DTSTAMP:20260101T000000Z
-DTSTART:20260105T100000Z
-DTEND:20260105T110000Z
-SUMMARY:Meeting
-STATUS:CONFIRMED
-BEGIN:VALARM
-ACTION:DISPLAY
-TRIGGER:-PT15M
-END:VALARM
-END:VEVENT
-BEGIN:VTODO
-UID:todo-1
-DTSTAMP:20260101T000000Z
-SUMMARY:Pay rent
-BEGIN:VALARM
-ACTION:DISPLAY
-TRIGGER:-P1D
-END:VALARM
-STATUS:CANCELLED
-END:VTODO
-END:VCALENDAR
-ICS;
+        $calendar = implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//test//EN',
+            'BEGIN:VEVENT',
+            'UID:event-1',
+            'DTSTAMP:20260101T000000Z',
+            'DTSTART:20260105T100000Z',
+            'DTEND:20260105T110000Z',
+            'SUMMARY:Meeting',
+            'STATUS:CONFIRMED',
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            'TRIGGER:-PT15M',
+            'END:VALARM',
+            'END:VEVENT',
+            'BEGIN:VTODO',
+            'UID:todo-1',
+            'DTSTAMP:20260101T000000Z',
+            'SUMMARY:Pay rent',
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            'TRIGGER:-P1D',
+            'END:VALARM',
+            'STATUS:CANCELLED',
+            'END:VTODO',
+            'END:VCALENDAR',
+        ));
 
         $ical = new ICal(false, $this->getOptions('UTC'));
         $ical->initString($calendar);
@@ -669,32 +669,32 @@ ICS;
 
     public function testPropertiesWithTheValueZeroAreKept()
     {
-        $calendar = <<<'ICS'
-BEGIN:VCALENDAR
-VERSION:2.0
-BEGIN:VEVENT
-UID:event-1
-DTSTAMP:20260101T000000Z
-DTSTART:20260105T100000Z
-DTEND:20260105T110000Z
-SUMMARY:0
-DESCRIPTION;LANGUAGE=en:0
-LOCATION:
-COMMENT;LANGUAGE=en:
-SEQUENCE:0
-BEGIN:VALARM
-ACTION:DISPLAY
-TRIGGER:-PT15M
-REPEAT:0
-END:VALARM
-END:VEVENT
-BEGIN:VTODO
-UID:todo-1
-DTSTAMP:20260101T000000Z
-PERCENT-COMPLETE:0
-END:VTODO
-END:VCALENDAR
-ICS;
+        $calendar = implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:event-1',
+            'DTSTAMP:20260101T000000Z',
+            'DTSTART:20260105T100000Z',
+            'DTEND:20260105T110000Z',
+            'SUMMARY:0',
+            'DESCRIPTION;LANGUAGE=en:0',
+            'LOCATION:',
+            'COMMENT;LANGUAGE=en:',
+            'SEQUENCE:0',
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            'TRIGGER:-PT15M',
+            'REPEAT:0',
+            'END:VALARM',
+            'END:VEVENT',
+            'BEGIN:VTODO',
+            'UID:todo-1',
+            'DTSTAMP:20260101T000000Z',
+            'PERCENT-COMPLETE:0',
+            'END:VTODO',
+            'END:VCALENDAR',
+        ));
 
         $ical = new ICal(false, $this->getOptions('UTC'));
         $ical->initString($calendar);
